@@ -127,6 +127,16 @@ jobs:
       - name: Check out tested revision
         uses: actions/checkout@v6
 
+      # RFC 106 Unit A §A4 — the GUI's headless layout harness measures
+      # Japanese text, and fails on purpose when the machine has no font that
+      # can draw it. macOS and Windows are expected to ship one; the Ubuntu image
+      # does not, which is why it is installed here.
+      - name: Install a CJK font (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
       - name: Install Rust 1.91
         uses: dtolnay/rust-toolchain@1.91
 
@@ -146,6 +156,11 @@ jobs:
 
       - name: Test locked workspace
         run: cargo test --workspace --locked
+
+      # RFC 106 Unit A §A4 — say which font each OS resolved for Japanese, so
+      # the log answers it without a rerun. The matrix takes under a second.
+      - name: Report the font the layout harness used for Japanese
+        run: cargo test -p aaai-gui --locked every_cell_matches -- --nocapture
 
   b0-gate:
     name: B0 / gate

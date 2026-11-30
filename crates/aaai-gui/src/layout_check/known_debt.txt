@@ -1,0 +1,226 @@
+# RFC 106 Unit A — the layout known-debt list (level-2 harness).
+#
+# One line per defect the headless matrix finds today:
+#
+#     cell | defect | label
+#
+# `cell` is `screen/language/preset/window/text-size`; a `*` in any part stands
+# for every value (a defect that occurs under all four presets is written once).
+# `defect` is `collapsed` (the label got no width or height), `clipped`,
+# `outside-window` or `unreachable`. `label` is the text, with ` #2`, ` #3` for
+# a text that occurs again in the same cell.
+#
+# This is a ratchet, exactly as `target_size_check`'s known debt is. A defect
+# that is NOT listed fails the test: fix the layout, do not add a line. A line
+# whose defect no longer occurs ALSO fails: delete it. The list only shrinks.
+# Nothing here is an exemption; it is the work still to be done.
+#
+# Not written by hand: `cargo test -p aaai-gui layout_check -- --ignored
+# --nocapture dump_debt_lines` prints the current findings in this form.
+
+# RFC 115 finding A, and one the audit had not seen. With a recent project
+# whose paths are long, the buttons beside it — `Open` and `×` (delete) — are
+# laid out with no width at all. Reproduced in every language, preset and
+# window size. RFC 115 §S2b removes both.
+opening-recent-long-path/en/*/1280x720/default | collapsed | Open
+opening-recent-long-path/en/*/1280x720/default | collapsed | ×
+opening-recent-long-path/en/*/800x550/default | collapsed | Open
+opening-recent-long-path/en/*/800x550/default | collapsed | ×
+opening-recent-long-path/ja/*/1280x720/default | collapsed | ×
+opening-recent-long-path/ja/*/1280x720/default | collapsed | 開く
+opening-recent-long-path/ja/*/800x550/default | collapsed | ×
+opening-recent-long-path/ja/*/800x550/default | collapsed | 開く
+
+# The Main screen with nothing selected, and the layout below it.
+#
+# 800 x 550 — NEW, found by this harness, not in RFC 115 §S2b. The three panes
+# start at 400 / 200 / 200 px; in the 200 px middle pane the Dashboard's
+# summary cards (the counts and their labels) and its list of entries are laid
+# out with no width or no height. It is the 800 x 550 window RFC 099 T8 made
+# "usable"; this is what is behind that word. Needs an owner decision.
+#
+# `Got it` / 了解 — the first-run coach mark's dismiss button, laid out with no
+# width at 800 x 550 in English and at 1280 x 720 in Japanese. NEW as well.
+#
+# 1280 x 720, Japanese — the empty-selection hint beside it, same cause.
+main-dashboard/en/*/800x550/default | collapsed | 0
+main-dashboard/en/*/800x550/default | collapsed | 0 #2
+main-dashboard/en/*/800x550/default | collapsed | 0 #3
+main-dashboard/en/*/800x550/default | collapsed | 1
+main-dashboard/en/*/800x550/default | collapsed | 4
+main-dashboard/en/*/800x550/default | collapsed | All set
+main-dashboard/en/*/800x550/default | collapsed | Couldn't check
+main-dashboard/en/*/800x550/default | collapsed | Doesn't match
+main-dashboard/en/*/800x550/default | collapsed | Got it
+main-dashboard/en/*/800x550/default | collapsed | Needs review
+main-dashboard/en/*/800x550/default | collapsed | Pending
+main-dashboard/en/*/800x550/default | collapsed | Pending #2
+main-dashboard/en/*/800x550/default | collapsed | Select a file from the left panel to inspect it.
+main-dashboard/en/*/800x550/default | collapsed | Skipped
+main-dashboard/en/*/800x550/default | collapsed | src/main.rs
+main-dashboard/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+main-dashboard/ja/*/1280x720/default | collapsed | 了解
+main-dashboard/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
+main-dashboard/ja/*/800x550/default | collapsed | 0
+main-dashboard/ja/*/800x550/default | collapsed | 0 #2
+main-dashboard/ja/*/800x550/default | collapsed | 0 #3
+main-dashboard/ja/*/800x550/default | collapsed | 1
+main-dashboard/ja/*/800x550/default | collapsed | 4
+main-dashboard/ja/*/800x550/default | collapsed | Pending
+main-dashboard/ja/*/800x550/default | collapsed | Pending #2
+main-dashboard/ja/*/800x550/default | collapsed | Pending #3
+main-dashboard/ja/*/800x550/default | collapsed | Pending #4
+main-dashboard/ja/*/800x550/default | collapsed | assets/legacy/a-rather-long-file-name-for-the-tree-pane-to-cope-with.txt
+main-dashboard/ja/*/800x550/default | collapsed | docs/README.md
+main-dashboard/ja/*/800x550/default | collapsed | src/main.rs
+main-dashboard/ja/*/800x550/default | collapsed | スキップ
+main-dashboard/ja/*/800x550/default | collapsed | チェックできません
+main-dashboard/ja/*/800x550/default | collapsed | 一致しません
+main-dashboard/ja/*/800x550/default | collapsed | 了解
+main-dashboard/ja/*/800x550/default | collapsed | 完了
+main-dashboard/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
+main-dashboard/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+main-dashboard/ja/*/800x550/default | collapsed | 要対応
+main-dashboard/ja/*/800x550/default | collapsed | 要確認
+
+# A Pending entry selected. Only the coach mark's `Got it` / 了解 button is
+# lost here (see main-dashboard above); the panes are in use, so nothing else.
+main-pending-selected/en/*/800x550/default | collapsed | Got it
+main-pending-selected/ja/*/1280x720/default | collapsed | 了解
+main-pending-selected/ja/*/800x550/default | collapsed | 了解
+
+# An approved LineMatch entry selected: the coach mark again, plus the status
+# word `All set` / 完了 in the narrow middle pane at 800 x 550.
+main-linematch-selected/en/*/800x550/default | collapsed | All set
+main-linematch-selected/en/*/800x550/default | collapsed | Got it
+main-linematch-selected/ja/*/1280x720/default | collapsed | 了解
+main-linematch-selected/ja/*/800x550/default | collapsed | 了解
+main-linematch-selected/ja/*/800x550/default | collapsed | 完了
+
+# The Help overlay is drawn over the Main screen, so everything wrong with the
+# Main screen underneath it is in this cell's tree too, and is listed again.
+# The overlay's own text has no finding.
+help-overlay/en/*/800x550/default | collapsed | 0
+help-overlay/en/*/800x550/default | collapsed | 0 #2
+help-overlay/en/*/800x550/default | collapsed | 0 #3
+help-overlay/en/*/800x550/default | collapsed | 1
+help-overlay/en/*/800x550/default | collapsed | 4
+help-overlay/en/*/800x550/default | collapsed | All set
+help-overlay/en/*/800x550/default | collapsed | Couldn't check
+help-overlay/en/*/800x550/default | collapsed | Doesn't match
+help-overlay/en/*/800x550/default | collapsed | Got it
+help-overlay/en/*/800x550/default | collapsed | Needs review
+help-overlay/en/*/800x550/default | collapsed | Pending
+help-overlay/en/*/800x550/default | collapsed | Pending #2
+help-overlay/en/*/800x550/default | collapsed | Select a file from the left panel to inspect it.
+help-overlay/en/*/800x550/default | collapsed | Skipped
+help-overlay/en/*/800x550/default | collapsed | src/main.rs
+help-overlay/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+help-overlay/ja/*/1280x720/default | collapsed | 了解
+help-overlay/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
+help-overlay/ja/*/800x550/default | collapsed | 0
+help-overlay/ja/*/800x550/default | collapsed | 0 #2
+help-overlay/ja/*/800x550/default | collapsed | 0 #3
+help-overlay/ja/*/800x550/default | collapsed | 1
+help-overlay/ja/*/800x550/default | collapsed | 4
+help-overlay/ja/*/800x550/default | collapsed | Pending
+help-overlay/ja/*/800x550/default | collapsed | Pending #2
+help-overlay/ja/*/800x550/default | collapsed | Pending #3
+help-overlay/ja/*/800x550/default | collapsed | Pending #4
+help-overlay/ja/*/800x550/default | collapsed | assets/legacy/a-rather-long-file-name-for-the-tree-pane-to-cope-with.txt
+help-overlay/ja/*/800x550/default | collapsed | docs/README.md
+help-overlay/ja/*/800x550/default | collapsed | src/main.rs
+help-overlay/ja/*/800x550/default | collapsed | スキップ
+help-overlay/ja/*/800x550/default | collapsed | チェックできません
+help-overlay/ja/*/800x550/default | collapsed | 一致しません
+help-overlay/ja/*/800x550/default | collapsed | 了解
+help-overlay/ja/*/800x550/default | collapsed | 完了
+help-overlay/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
+help-overlay/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+help-overlay/ja/*/800x550/default | collapsed | 要対応
+help-overlay/ja/*/800x550/default | collapsed | 要確認
+
+# As help-overlay: the Settings dialog sits over the Main screen, whose
+# findings repeat here. The dialog's own text has no finding.
+settings-dialog/en/*/800x550/default | collapsed | 0
+settings-dialog/en/*/800x550/default | collapsed | 0 #2
+settings-dialog/en/*/800x550/default | collapsed | 0 #3
+settings-dialog/en/*/800x550/default | collapsed | 1
+settings-dialog/en/*/800x550/default | collapsed | 4
+settings-dialog/en/*/800x550/default | collapsed | All set
+settings-dialog/en/*/800x550/default | collapsed | Couldn't check
+settings-dialog/en/*/800x550/default | collapsed | Doesn't match
+settings-dialog/en/*/800x550/default | collapsed | Got it
+settings-dialog/en/*/800x550/default | collapsed | Needs review
+settings-dialog/en/*/800x550/default | collapsed | Pending
+settings-dialog/en/*/800x550/default | collapsed | Pending #2
+settings-dialog/en/*/800x550/default | collapsed | Select a file from the left panel to inspect it.
+settings-dialog/en/*/800x550/default | collapsed | Skipped
+settings-dialog/en/*/800x550/default | collapsed | src/main.rs
+settings-dialog/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+settings-dialog/ja/*/1280x720/default | collapsed | 了解
+settings-dialog/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
+settings-dialog/ja/*/800x550/default | collapsed | 0
+settings-dialog/ja/*/800x550/default | collapsed | 0 #2
+settings-dialog/ja/*/800x550/default | collapsed | 0 #3
+settings-dialog/ja/*/800x550/default | collapsed | 1
+settings-dialog/ja/*/800x550/default | collapsed | 4
+settings-dialog/ja/*/800x550/default | collapsed | Pending
+settings-dialog/ja/*/800x550/default | collapsed | Pending #2
+settings-dialog/ja/*/800x550/default | collapsed | Pending #3
+settings-dialog/ja/*/800x550/default | collapsed | Pending #4
+settings-dialog/ja/*/800x550/default | collapsed | assets/legacy/a-rather-long-file-name-for-the-tree-pane-to-cope-with.txt
+settings-dialog/ja/*/800x550/default | collapsed | docs/README.md
+settings-dialog/ja/*/800x550/default | collapsed | src/main.rs
+settings-dialog/ja/*/800x550/default | collapsed | スキップ
+settings-dialog/ja/*/800x550/default | collapsed | チェックできません
+settings-dialog/ja/*/800x550/default | collapsed | 一致しません
+settings-dialog/ja/*/800x550/default | collapsed | 了解
+settings-dialog/ja/*/800x550/default | collapsed | 完了
+settings-dialog/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
+settings-dialog/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+settings-dialog/ja/*/800x550/default | collapsed | 要対応
+settings-dialog/ja/*/800x550/default | collapsed | 要確認
+
+# As help-overlay: the unsaved-changes dialog (discard choice shown) sits over
+# the Main screen, whose findings repeat here. The dialog's own text has no
+# finding.
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 0
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 0 #2
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 0 #3
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 1
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 4
+unsaved-changes-dialog/en/*/800x550/default | collapsed | All set
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Couldn't check
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Doesn't match
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Got it
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Needs review
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Pending
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Pending #2
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Select a file from the left panel to inspect it.
+unsaved-changes-dialog/en/*/800x550/default | collapsed | Skipped
+unsaved-changes-dialog/en/*/800x550/default | collapsed | src/main.rs
+unsaved-changes-dialog/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+unsaved-changes-dialog/ja/*/1280x720/default | collapsed | 了解
+unsaved-changes-dialog/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 0
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 0 #2
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 0 #3
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 1
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 4
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | Pending
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | Pending #2
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | Pending #3
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | Pending #4
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | assets/legacy/a-rather-long-file-name-for-the-tree-pane-to-cope-with.txt
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | docs/README.md
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | src/main.rs
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | スキップ
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | チェックできません
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 一致しません
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 了解
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 完了
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 要対応
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | 要確認

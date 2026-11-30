@@ -9,7 +9,11 @@ fn new_holds_both_fields() {
 
 #[test]
 fn from_i18n_resolves_message_and_hint() {
-    // Set the locale to a known value to avoid test inter-dependency.
+    // Set the locale to a known value to avoid test inter-dependency, and
+    // hold the lock the layout harness also takes while it switches locale.
+    let _owner = crate::i18n::LOCALE_OWNER
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     rust_i18n::set_locale("en");
     // Use a prefix whose two derived keys exist in locales/en.yaml.
     // The literal prefix is intentionally split across `let` bindings

@@ -85,6 +85,9 @@ anyhow              = "1"
 # Testing
 tempfile            = "3"
 
+# Headless GUI testing (RFC 106 Unit A) — dev-dependency of aaai-gui only.
+iced_test           = "0.14"
+
 # Property-based testing
 proptest            = "1"
 

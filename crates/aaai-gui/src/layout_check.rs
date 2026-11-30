@@ -1,0 +1,64 @@
+//! RFC 106 Unit A — the level-2 (headless) layout harness.
+//!
+//! The common test rules put each check at the cheapest level that can prove
+//! it. "Is every label fully visible?" is a property of a *rendered tree*, not
+//! of a real window, so it is checked here, in every cell of a matrix, on every
+//! CI run — not by looking at a screenshot of one of them.
+//!
+//! # What a cell is
+//!
+//! One screen × language (`en`, `ja`) × preset (`light`, `dark`, `hc-light`,
+//! `hc-dark`) × window (800 × 550, 1280 × 720) × text size (one value until
+//! RFC 115 §S3). Each is built from explicit state — never the developer's
+//! settings (gate S1; see `App::with_state`) — laid out by an
+//! `iced_test::Simulator` on the software renderer, and read back as
+//! `Text` and `Scrollable` targets. Screens are listed in
+//! `tests/scenes.rs`; adding one is a variant there, and its cells exist from
+//! then on.
+//!
+//! # What it asserts
+//!
+//! 1. **Every label is fully visible.** No text has zero width or height
+//!    (`collapsed`: RFC 115 finding A), none is cut off (`clipped`), none lies
+//!    outside the window (`outside-window`) — unless a scrollable's content
+//!    holds it, in which case assertion 2 covers it.
+//! 2. **Every scrollable's content is reachable.** Each overflowing
+//!    scrollable is wheel-scrolled as far as it goes, and must reach the end
+//!    on every axis it overflows (`unreachable`).
+//!
+//! # What it cannot see
+//!
+//! * It measures the **simulator's** fonts: Fira Sans for Latin, wherever the
+//!   machine finds a glyph for anything else. aaai itself uses the system's
+//!   sans-serif, so absolute widths differ from a real window; the
+//!   *structure* — a label squeezed to nothing by its parent — does not.
+//!   Whether text *reads* well is a level-3 question, answered by a capture.
+//! * A widget given an explicit `Length::Fixed(0.0)` is not in the
+//!   simulator's tree at all, so cannot be reported. Collapse caused by a
+//!   parent's limits, which is what happens in practice, is reported.
+//! * Hit area is not asserted here yet: aaai's buttons are not focusable
+//!   targets until Unit B. `target_size_check` estimates it from source.
+//! * Japanese is measured with whichever CJK font the machine has, and the
+//!   harness **fails loudly** if there is none (`tests/fonts.rs`, §A4).
+//!
+//! # Known debt: a ratchet
+//!
+//! It finds defects on day one. They are in `known_debt.txt`, one line each,
+//! and the list only shrinks: a defect not on it fails the test (fix the
+//! layout, do not add a line), and a listed defect that no longer occurs
+//! fails it too (delete the line). The same pattern as `target_size_check`.
+//!
+//! # Running it
+//!
+//! `cargo test -p aaai-gui layout_check`. `.cargo/config.toml` selects the
+//! software renderer (`ICED_TEST_BACKEND=tiny-skia`), so run the tests
+//! through cargo. Two developer dumps are `#[ignore]`d:
+//! `dump_debt_lines` (every finding, in `known_debt.txt` form) and
+//! `dump_one_cell` (`CELL=<id>`, every text target's bounds).
+//!
+//! Building a screen sets the process-wide `rust_i18n` locale, so every test
+//! that builds one holds `LOCALE_OWNER` for as long as it needs it, and the
+//! whole matrix runs inside a single test function.
+
+#[cfg(test)]
+mod tests;

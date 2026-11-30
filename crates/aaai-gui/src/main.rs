@@ -8,6 +8,7 @@ mod contrast_check;
 mod design_tokens;
 mod error;
 mod i18n;
+mod layout_check;
 mod style;
 mod target_size_check;
 mod theme;

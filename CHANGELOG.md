@@ -49,6 +49,16 @@ glyph with no label and no border, explained only by a hover tooltip. Each now
 carries a visible text label ("Help" / "ヘルプ" and "Settings" / "設定"), a
 resting outline, and 48.8 px of height. The tooltips are kept. (RFC 115 §S1)
 
+### Screens are now checked for clipped labels, headlessly, in every language and theme
+
+A new test renders eight screens — Opening, the Main screen in three states,
+Settings, Help, the unsaved-changes dialog — in English and Japanese, in all four
+themes and at 800 × 550 and 1280 × 720, without opening a window, and fails when
+a label is given no room. It finds 172 existing cases (listed, so the list can
+only shrink), among them the recent project's `Open` and `×` buttons and the
+first-run hint's `Got it`. No screen changed. Tests also no longer read the
+developer's own saved settings. (RFC 106 Unit A)
+
 ### The 44 px click-target rule is now a test
 
 `docs/src/abdd-audit.md` §6 was a table of hand-measured sizes that was never
