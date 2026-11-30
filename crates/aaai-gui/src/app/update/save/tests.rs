@@ -2,8 +2,9 @@
 //! masked, and is masked the same way `aaai report` masks it.
 //!
 //! These drive `App::write_report` directly. They deliberately build no
-//! `App`: `App::default()` calls `UserPrefs::load()`, which reads the
-//! operator's real `prefs.yaml` (RFC 104 §4.3, §7a).
+//! `App`; an `App` in a test comes from `App::for_test()`, never from
+//! `App::default()`, which reads the operator's real `prefs.yaml`
+//! (RFC 104 §4.3, §7a; RFC 106 Unit A).
 
 use super::*;
 use aaai::{

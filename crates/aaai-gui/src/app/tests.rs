@@ -22,7 +22,7 @@ fn rfc098_initial_failure_is_actionable_without_replacing_prior_data() {
     let mut app = App {
         diffs: vec![rfc098_path_issue_diff()],
         is_loading: true,
-        ..Default::default()
+        ..App::for_test()
     };
     let _ = app.update(Message::DiffFailed(
         "[AAAI-ROOT-UNAVAILABLE] Select a physical directory".into(),
@@ -43,7 +43,7 @@ fn rfc098_rerun_failure_retains_prior_result_as_stale() {
         diffs: vec![rfc098_path_issue_diff()],
         audit_dirty: true,
         is_loading: true,
-        ..Default::default()
+        ..App::for_test()
     };
     let _ = app.update(Message::RerunDiffReady(Err(
         "[AAAI-ROOT-UNAVAILABLE] Select a physical directory".into(),
@@ -148,7 +148,7 @@ fn rfc064_suggest_patterns_empty() {
 /// moved forward rather than waited for.
 #[test]
 fn rfc116_error_toasts_stay_and_others_expire_through_holds_sweep() {
-    let mut app = App::default();
+    let mut app = App::for_test();
     app.push_toast(ToastIntent::Info, "saved", "profile written");
     app.push_toast(ToastIntent::Error, "failed", "could not save");
     assert_eq!(app.toasts.len(), 2);
@@ -173,7 +173,7 @@ fn rfc116_os_mode_changes_tokens_only_under_system_choice() {
     let mut app = App {
         theme: AppTheme::System,
         os_mode: Mode::None,
-        ..Default::default()
+        ..App::for_test()
     };
     app.refresh_design_tokens();
     let light = app.design_tokens.clone();
@@ -192,4 +192,15 @@ fn rfc116_os_mode_changes_tokens_only_under_system_choice() {
     let _ = app.update(Message::SystemThemeChanged(Mode::Light));
     let _ = app.update(Message::SystemThemeChanged(Mode::Dark));
     assert_eq!(app.design_tokens, fixed, "a concrete choice ignores the OS");
+}
+
+/// RFC 106 Unit A — gate S1 (tests never touch the operator's real config).
+/// `App::default()` is what the running application uses, and it reads the
+/// saved settings; under `cfg(test)` that read is a tripwire. If this test
+/// ever stops panicking, a test can silently depend on the operator's
+/// `prefs.yaml` again.
+#[test]
+#[should_panic(expected = "operator's saved settings")]
+fn app_default_cannot_read_the_operators_settings_in_a_test() {
+    let _ = App::default();
 }

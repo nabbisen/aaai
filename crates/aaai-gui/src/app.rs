@@ -169,7 +169,51 @@ pub struct App {
 }
 
 impl Default for App {
+    /// The running application: user state is read from disk, once.
     fn default() -> Self {
+        let (prefs, profiles) = load_user_state();
+        Self::with_state(prefs, profiles)
+    }
+}
+
+/// The only place the GUI reads the operator's `prefs.yaml` and
+/// `profiles.yaml` to build an [`App`].
+#[cfg(not(test))]
+fn load_user_state() -> (UserPrefs, ProfileStore) {
+    (UserPrefs::load(), ProfileStore::load().unwrap_or_default())
+}
+
+/// RFC 106 Unit A / RFC 104 §7a gate S1 — a test must never read the
+/// operator's real settings. Under `cfg(test)` the disk read is a tripwire, so
+/// a test that reaches it through `App::default()` or `..Default::default()`
+/// fails loudly instead of silently depending on whoever runs it. Build the
+/// state explicitly with [`App::for_test`] or [`App::with_state`].
+#[cfg(test)]
+fn load_user_state() -> (UserPrefs, ProfileStore) {
+    panic!(
+        "a test built an App from the operator's saved settings; \
+         use App::for_test() or App::with_state(prefs, profiles)"
+    )
+}
+
+impl App {
+    /// An `App` with factory-default settings and no saved profiles, for
+    /// tests. Reads no file (see [`load_user_state`]).
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self::with_state(UserPrefs::default(), ProfileStore::default())
+    }
+
+    /// Build an `App` from the state it starts with, touching no file.
+    ///
+    /// `Default` is this plus the two disk reads, so the running application
+    /// is unchanged. A non-empty `prefs.language` is applied to the process
+    /// locale, as before.
+    pub(crate) fn with_state(prefs: UserPrefs, profiles: ProfileStore) -> Self {
+        // RFC 036 — apply the stored language immediately.
+        if !prefs.language.is_empty() {
+            rust_i18n::set_locale(&prefs.language);
+        }
         App {
             screen: Screen::Opening,
             optional_settings_expanded: false,
@@ -195,21 +239,11 @@ impl Default for App {
             toasts: Vec::new(),
             toast_holds: snora::toast::Holds::default(),
             toast_id: 0,
-            prefs: {
-                // RFC 036 — load persisted settings; apply stored language immediately.
-                let p = UserPrefs::load();
-                if !p.language.is_empty() {
-                    rust_i18n::set_locale(&p.language);
-                }
-                p
-            },
             locale: rust_i18n::locale().to_string(),
-            theme: UserPrefs::load().theme,
+            theme: prefs.theme,
             os_mode: iced::theme::Mode::None,
-            design_tokens: crate::design_tokens::tokens_for(
-                &UserPrefs::load().theme,
-                iced::theme::Mode::None,
-            ),
+            design_tokens: crate::design_tokens::tokens_for(&prefs.theme, iced::theme::Mode::None),
+            prefs,
             settings_open: false,
             settings_draft: UserPrefs::default(),
             help_open: false,
@@ -222,7 +256,7 @@ impl Default for App {
             status_legend_open: false,
             diff_view_mode: DiffViewMode::default(),
             focus_target: FocusTarget::default(),
-            profiles: ProfileStore::load().unwrap_or_default(),
+            profiles,
             profile_name_input: String::new(),
             ignore_path: String::new(),
             search_query: String::new(),
