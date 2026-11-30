@@ -187,6 +187,17 @@ operator's settings. **Commit locally, send for review, do not push.**
 
 ## Unit B — the migration (after A is approved)
 
+### B0. Take snora 0.67 first — its own commit
+
+`main` is on 0.65. 0.66 adds what B1 needs (`keeps_focus`, below). I ran
+0.65 → **0.67** in a throwaway worktree on 2026-11-30: **no code change**,
+clippy `-D warnings` clean, all five suites pass, `cargo audit` exits 0 with
+exactly the eight in `docs/src/threat-model.md` §6. Change the `Cargo.toml`
+line to `"0.67"`, run `cargo update -p snora` (only the six snora crates move),
+and commit that alone, **before** any migration commit. Re-check for a newer
+release first, and read the 0.65 → 0.66 and 0.66 → 0.67 guides. It is part of
+Unit B's review, not pre-approved separately.
+
 ### B1. Every button becomes a focusable control
 
 `snora::design::control(&tokens, content)` — the builder of iced's `button`, so
@@ -208,6 +219,24 @@ our `targets.min = 44.0`.
   its label at `t.typography.label.size`, or it draws larger.
 - **The three hand-rolled modal backdrops stay iced `mouse_area`s.** They are
   RFC 110's, and they are not targets.
+- **A control whose press shows or hides controls after it keeps its focus.**
+  Until snora 0.66, such a press left **nothing** focused, so the next Tab
+  restarted at the top of the window. Our file tree's folder rows are exactly
+  that shape — snora wrote to us about them
+  (`.git-exclude/upstream/snora/receive/0.66.0/`). Declare each such control
+  with `.keeps_focus(id)`, available on `snora::design::control`'s result
+  (`snora-0.67.0/src/control.rs:363`). **The id names the thing, never its
+  position**: a folder row is `format!("node:{}", node.path)`, because a row
+  number names a different row once a folder above it opens. Known cases, and
+  the harness check in B5.4 finds the rest:
+  - file-tree folder rows (`views/main_view.rs`, `build_file_tree`);
+  - Opening's **Optional settings** toggle;
+  - the inspector's **Use pattern** and **advanced** toggles;
+  - the filter chips, which change the tree below them.
+
+  If the control itself disappears, as a deleted LineMatch rule does, snora
+  focuses **nothing**, never a neighbour. That is correct, and it is not a
+  failure.
 
 ### B2. The six pickers become `snora::design::select`
 
@@ -260,7 +289,13 @@ focuses nothing.
    through `is_focused`. **If they do not, stop and report** rather than falling
    back to inferring order from messages.
 3. **The dialog opens focused on Keep reviewing.**
-4. **The focus ring, SC 1.4.11 (3:1 against the adjacent colour).** snora
+4. **Pressing a control does not lose focus.** In every screen, press Enter
+   on each control and read `is_focused()` again. It must still be that
+   control (by id). The documented exceptions are a control that navigates to
+   another screen, one that opens a dialog (which moves focus on purpose — B4),
+   and one that removes itself. Each exception is named in the harness, with
+   its reason. This is the check that finds the toggles B1's list missed.
+5. **The focus ring, SC 1.4.11 (3:1 against the adjacent colour).** snora
    guarantees the ring at 3:1 or more against the page, `surface` and
    `surface_raised` from 0.63. Assert that pair at level 1 in all four presets,
    in `contrast_check`'s shape — it is cheap, and it fails if we ever override
@@ -283,8 +318,9 @@ report which dialogs are affected.
 | 2 | Is Tab order the reading order? | 2 | B5.2 |
 | 3 | Is every focusable target ≥ 44 px? | 2 | B5.1 |
 | 4 | Does the dialog open on Keep reviewing? | 2 | B5.3 |
-| 5 | Is the focus ring visible enough? | 1 | B5.4 |
-| 6 | Does the ring *read* well on a real screen? | 3 | **One** capture through the session script: Settings dialog, theme picker focused, High Contrast Dark, Japanese, 800 × 550 if the compositor gives it. That is the worst case for this question |
+| 5 | Does a press that shows or hides controls keep focus? | 2 | B5.4 |
+| 6 | Is the focus ring visible enough? | 1 | B5.5 |
+| 7 | Does the ring *read* well on a real screen? | 3 | **One** capture through the session script: Settings dialog, theme picker focused, High Contrast Dark, Japanese, 800 × 550 if the compositor gives it. That is the worst case for this question |
 
 ## Acceptance
 

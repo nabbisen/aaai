@@ -695,6 +695,7 @@ Supersedes §6's conditions 1–3, which named controls iced 0.14 could not focu
 | B5 | The harness asserts, in every cell: every focusable target ≥ 44 × 44; Tab visits every control once in reading order (by `is_focused`); B4 |
 | B6 | The focus ring is asserted at ≥ 3:1 against every surface a control sits on, in all four presets |
 | B7 | The help overlay claims no modal focus containment while our dialogs are hand-rolled (§5b; RFC 110) |
+| B8 | A press that shows or hides controls after it keeps focus on the pressed control (`keeps_focus`, snora 0.66; ids name the thing, not its position); the harness asserts it for every control, with named exceptions. Added 2026-11-30 |
 
 ## 7. Verification note
 
