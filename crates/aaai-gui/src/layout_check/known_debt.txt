@@ -15,6 +15,9 @@
 # whose defect no longer occurs ALSO fails: delete it. The list only shrinks.
 # Nothing here is an exemption; it is the work still to be done.
 #
+# Measured with the bundled faces in `fonts/` and no system font, so the list
+# is the same on every OS (`tests/fonts.rs`).
+#
 # Not written by hand: `cargo test -p aaai-gui layout_check -- --ignored
 # --nocapture dump_debt_lines` prints the current findings in this form.
 
@@ -89,13 +92,13 @@ main-pending-selected/en/*/800x550/default | collapsed | Got it
 main-pending-selected/ja/*/1280x720/default | collapsed | 了解
 main-pending-selected/ja/*/800x550/default | collapsed | 了解
 
-# An approved LineMatch entry selected: the coach mark again, plus the status
-# word `All set` / 完了 in the narrow middle pane at 800 x 550.
-main-linematch-selected/en/*/800x550/default | collapsed | All set
+# An approved LineMatch entry selected: the coach mark again. (The status word
+# `All set` / 完了 in the narrow middle pane at 800 x 550 was on this list while
+# the harness measured system fonts, and does not collapse in the bundled ones:
+# a borderline case of the same squeeze, recorded as RFC 115 §S2b item G.)
 main-linematch-selected/en/*/800x550/default | collapsed | Got it
 main-linematch-selected/ja/*/1280x720/default | collapsed | 了解
 main-linematch-selected/ja/*/800x550/default | collapsed | 了解
-main-linematch-selected/ja/*/800x550/default | collapsed | 完了
 
 # The Help overlay is drawn over the Main screen, so everything wrong with the
 # Main screen underneath it is in this cell's tree too, and is listed again.

@@ -2,6 +2,8 @@
 name            = "aaai-gui"
 description     = "GUI for aaai — audit for asset integrity"
 readme          = "README.md"
+# RFC 106 Unit A — test-only font subsets (about 64 KB, OFL) stay out of the crate.
+exclude         = ["src/layout_check/fonts/"]
 documentation   = "https://nabbisen.github.io/aaai/gui.html"
 version.workspace       = true
 edition.workspace       = true

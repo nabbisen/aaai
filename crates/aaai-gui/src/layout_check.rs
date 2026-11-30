@@ -28,18 +28,21 @@
 //!
 //! # What it cannot see
 //!
-//! * It measures the **simulator's** fonts: Fira Sans for Latin, wherever the
-//!   machine finds a glyph for anything else. aaai itself uses the system's
-//!   sans-serif, so absolute widths differ from a real window; the
+//! * It measures **bundled faces, not the user's**: Fira Sans for Latin and
+//!   three subsets in `fonts/` for the rest, with every system font removed so
+//!   no OS contributes a glyph (`tests/fonts.rs`). aaai itself uses the
+//!   system's fonts, so absolute widths differ from a real window; the
 //!   *structure* — a label squeezed to nothing by its parent — does not.
-//!   Whether text *reads* well is a level-3 question, answered by a capture.
+//!   Whether text *reads* well, in real fonts, is level 3: a capture.
 //! * A widget given an explicit `Length::Fixed(0.0)` is not in the
 //!   simulator's tree at all, so cannot be reported. Collapse caused by a
 //!   parent's limits, which is what happens in practice, is reported.
 //! * Hit area is not asserted here yet: aaai's buttons are not focusable
 //!   targets until Unit B. `target_size_check` estimates it from source.
-//! * Japanese is measured with whichever CJK font the machine has, and the
-//!   harness **fails loudly** if there is none (`tests/fonts.rs`, §A4).
+//! * A character the bundled faces cannot draw would be measured as a
+//!   missing-glyph box. The harness therefore shapes every non-ASCII character
+//!   in both locale files and in the source's literals, and **fails loudly**,
+//!   naming them, if one has no glyph (`tests/fonts.rs`, §A4).
 //!
 //! # Known debt: a ratchet
 //!

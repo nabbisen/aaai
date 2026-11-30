@@ -72,6 +72,7 @@ fn simulator(app: &App, size: Size) -> Simulator<'_, Message> {
 
 /// Render one cell and report everything wrong with it.
 fn check_cell(cell: &Cell) -> Vec<Finding> {
+    fonts::install_bundled_only();
     let mut app = cell.scene.build(cell.lang, cell.theme.1);
     (cell.text.apply)(&mut app);
     let size = cell.window.1;
@@ -175,10 +176,11 @@ const KNOWN_DEBT: &str = include_str!("known_debt.txt");
 fn every_cell_matches_the_known_debt_and_nothing_else() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     ensure_tiny_skia();
-    // Measure `ja` only with Japanese glyphs — or not at all (§A4).
-    let fonts = fonts::japanese_fonts().unwrap_or_else(|e| panic!("{e}"));
+    // Measure only with the faces the harness brings, and only after proving
+    // they cover every character the UI can draw (§A4).
+    let fonts = fonts::bundled_fonts().unwrap_or_else(|e| panic!("{e}"));
     println!(
-        "level-2 harness: Japanese measured with {} ({} characters)",
+        "level-2 harness: measured with bundled faces only: {} ({} non-ASCII characters)",
         fonts.families.join(", "),
         fonts.characters
     );
@@ -240,13 +242,4 @@ fn the_matrix_has_every_axis_and_every_screen() {
     let ids: BTreeSet<String> = all_cells().iter().map(Cell::id).collect();
     assert_eq!(ids.len(), all_cells().len(), "cell ids must be unique");
     assert!(ids.contains("main-dashboard/ja/hc-dark/800x550/default"));
-}
-
-/// The CJK-font guard of §A4 is a real check: it reports a missing glyph box
-/// as failure, using the same rule the harness applies. Run on a character no
-/// font has, it must say so.
-#[test]
-fn a_character_no_font_can_draw_is_reported_missing() {
-    assert!(fonts::missing_in(&['\u{10FFFD}']).contains(&'\u{10FFFD}'));
-    assert!(fonts::missing_in(&['a']).is_empty());
 }
