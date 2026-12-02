@@ -284,7 +284,6 @@ help:
   navigate: Navigate file list
   next_control: Move between controls
   cycle_pane: Cycle pane focus
-  approve: Toggle approval
   search: Focus search
   show_help: Show / hide this help
   revert: Return selected item to "Needs review"

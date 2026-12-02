@@ -273,7 +273,6 @@ help:
   navigate: ファイルリストを移動
   next_control: コントロール間を移動
   cycle_pane: ペインフォーカスを切り替え
-  approve: 承認のトグル
   search: 検索フォーカス
   show_help: このヘルプを表示 / 非表示
   revert: 選択中のアイテムを「要確認」に戻す

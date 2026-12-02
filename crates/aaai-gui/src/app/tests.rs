@@ -284,15 +284,18 @@ fn only_the_recording_choke_point_calls_the_real_save() {
         let text = std::fs::read_to_string(&f).expect("read");
         for (n, line) in text.lines().enumerate() {
             let code = line.split("//").next().unwrap_or("");
-            if code.contains("prefs.save(") || code.contains("profiles.save(") {
+            if code.contains("prefs.save(")
+                || code.contains("profiles.save(")
+                || code.contains("profiles.touch(")
+            {
                 offenders.push(format!("{name}:{}: {}", n + 1, line.trim()));
             }
         }
     }
     assert!(
         offenders.is_empty(),
-        "settings must be written only through App::persist_prefs / persist_profiles, so a \
-         test records the write instead of performing it:\n{}",
+        "settings must be written only through App::persist_prefs / persist_profiles / \
+         touch_profile, so a test records the write instead of performing it:\n{}",
         offenders.join("\n")
     );
 }
@@ -336,5 +339,37 @@ fn choosing_in_a_dropdown_or_leaving_its_screen_closes_it() {
         let _ = app.update(closing);
         assert_eq!(app.open_select, None, "{label} should close the dropdown");
     }
+    rust_i18n::set_locale("en");
+}
+
+/// Loading a recent project stamps its `last_used_at`, which `ProfileStore`
+/// writes to the operator's real `profiles.yaml`. A test that presses *Open*
+/// must record that, not do it (found by `strace` on the keyboard check).
+#[test]
+fn loading_a_profile_records_the_stamp_instead_of_writing_it() {
+    use aaai::profile::store::{AuditProfile, ProfileStore};
+    let _owner = crate::i18n::LOCALE_OWNER
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let profile = AuditProfile {
+        name: "p".into(),
+        before: "/nonexistent/before".into(),
+        after: "/nonexistent/after".into(),
+        definition: None,
+        ignore_file: None,
+        last_used_at: None,
+    };
+    let mut app = App::with_state(
+        aaai::profile::prefs::UserPrefs::default(),
+        ProfileStore {
+            profiles: vec![profile],
+        },
+    );
+    let _ = app.update(Message::LoadProfile(0));
+    assert!(
+        app.recorded_saves.contains(&SavedFile::Profiles),
+        "the stamp was not recorded: {:?}",
+        app.recorded_saves
+    );
     rust_i18n::set_locale("en");
 }

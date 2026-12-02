@@ -318,6 +318,27 @@ impl App {
             Ok(())
         }
     }
+
+    /// Stamp a profile's `last_used_at` and write `profiles.yaml`
+    /// (`ProfileStore::touch` saves, and to the operator's real config
+    /// directory). The third door to that file, found by the keyboard check's
+    /// press of *Open* under `strace` (RFC 106 Unit B): so it, too, is
+    /// recorded under `cfg(test)` and not performed. Returns whether a profile
+    /// of that name exists.
+    pub(in crate::app) fn touch_profile(&mut self, name: &str) -> anyhow::Result<bool> {
+        #[cfg(not(test))]
+        {
+            self.profiles.touch(name)
+        }
+        #[cfg(test)]
+        {
+            let found = self.profiles.profiles.iter().any(|p| p.name == name);
+            if found {
+                self.recorded_saves.push(SavedFile::Profiles);
+            }
+            Ok(found)
+        }
+    }
 }
 
 mod message;

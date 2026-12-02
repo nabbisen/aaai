@@ -274,7 +274,7 @@ impl App {
             // Recent list re-orders on next view. We swallow the
             // I/O error: failing to persist the timestamp must not
             // block the user from continuing into the audit.
-            let _ = self.profiles.touch(&p.name);
+            let _ = self.touch_profile(&p.name);
             self.push_toast(
                 ToastIntent::Info,
                 t!("toast.profile").as_ref(),
