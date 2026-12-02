@@ -26,7 +26,87 @@ its `EscapeKey` / `CloseModals` handlers, or their post-RFC-100 successors;
 script. No engine, CLI, persisted-format, or i18n change; no dependency added
 or version changed.
 
-**Handoff.** Required, after acceptance.
+**Handoff.** [`rfcs/handoffs/110-modal-overlay-consolidation/README.md`](../handoffs/110-modal-overlay-consolidation/README.md)
+
+---
+
+## 0. Refresh for snora 0.67 — read this first (2026-12-02)
+
+This RFC was written against snora 0.38–0.53. Since then, RFC 106 Unit B made
+every control focusable, and that made this RFC **release-blocking**. Under our
+three hand-rolled dialogs, Tab reaches the page behind and Enter presses what it
+reaches (RISK-009; review
+`.git-exclude/reviewed/099-rfc106-unit-b-whole-review-2026-12-02.md`). Where
+this section and the body disagree, **this section wins.** Everything else in
+the body stands.
+
+**0.1 Render through `snora::design::render(layout, &tokens)`, not
+`snora::render(layout)`.** aaai calls the unstyled `render` today
+(`crates/aaai-gui/src/app.rs:14`, `app/view.rs`). The unstyled path paints **no
+dialog card** and a dim derived from the theme (`snora-0.67.0/src/render.rs`,
+`ChromeStyle::unstyled`). The token dim and the token-styled card that §4 and
+§4.0b count on come only from the design path. One call changes. The toast
+layer is styled by the same path, so **toasts change appearance too**, to
+snora's token-sized toasts (snora RFC-104). That is expected and must show in
+the captures.
+
+**0.2 Keyboard containment comes with §4, from snora.** While a dialog is in
+the layout, snora wraps the page in its `Inert`
+(`render.rs:214`, `skeleton_inert = menu_backdrop_up || has_modal`). The page's
+controls leave Tab order and focus operations, so Enter cannot press them. This
+is the fix for RISK-009. **Do not build a trap of our own.** Do not depend on
+`snora-interaction` either: snora tells applications not to, and we told them we
+won't.
+
+**0.3 Page shortcuts must be silent under a dialog. That part is ours.** Our
+shortcuts (Ctrl+S, Ctrl+R, Ctrl+Z, Ctrl+Shift+Z, Ctrl+E, Ctrl+Enter, the
+arrows, `/`, `?`, F6) arrive through a global `iced::keyboard::listen`
+subscription (`app/subscription.rs`), and snora's `Inert` does not reach it.
+snora's own shortcut router serves only tab, side-bar and breadcrumb navigation
+(`snora-core-0.67.0/src/shortcuts.rs`), so it cannot carry ours. While any
+dialog is open, the subscription must publish **only Tab and Shift+Tab**.
+Escape belongs to snora (0.4). This holds even before Unit B: Ctrl+S with
+Settings open saves the audit definition today.
+
+**0.4 Escape goes through snora.** With no `Escape` value set, Escape on a
+dialog publishes its click-outside message (`snora-core-0.67.0/src/layout.rs`,
+`AppLayout::escape`), and `on_close_modals(Message::CloseModals)` is already
+wired. §4.1 stands: `EscapeKey`'s three modal arms are deleted, and
+`CloseModals` is the one dismissal path. **New:** with a dialog open, Escape
+must change nothing except closing it. In particular it must not also reach
+`EscapeKey`'s *deselect the current entry* arm.
+
+**0.5 Focus returns where it came from.** When a dialog closes, focus goes back
+to the control that opened it, if that control still exists: the Settings
+button, the Help button, or the control that triggered the navigation guard.
+Use named ids and `iced::widget::operation::focus`, as RFC 106 Unit B's B4 did.
+Opening is unchanged. The guard still opens on *Stay here* (B4). Settings and
+Help need no task, because with the page inert the first Tab lands in the
+dialog.
+
+**0.6 §4.2 is obsolete.** snora removed `keyboard::dismiss_on_escape` in 0.60.
+`AppLayout::escape` replaced it. Nothing to bank.
+
+**0.7 Confirmed in 0.67:** `snora-modal-dim` still exists and is spelled the
+same (`snora-0.67.0/src/identifiers.rs:49`), so §6b's assertion stands.
+`Dialog::new(content)` and `AppLayout::dialog` are unchanged.
+
+**0.8 The line numbers in §2.1 and §6a are stale.** The overlays now live in
+`crates/aaai-gui/src/app/view.rs`. Re-measure them; do not trust the table.
+
+**0.9 Added acceptance**, on top of §6:
+
+| # | Condition |
+|---|---|
+| 10 | Tab under each dialog visits **only that dialog's controls**. The page-behind stops in the keyboard harness (1,152 in review request 099) go to **zero**, and its dialog-scene exclusion is deleted, not kept |
+| 11 | The press check delivers **no page message** while a dialog is open |
+| 12 | With each dialog open, every page shortcut in 0.3 publishes nothing. Tested through the subscription's key table, not only through messages |
+| 13 | Escape with each dialog open closes it and changes nothing else |
+| 14 | Focus returns to the opener on close (0.5), asserted per dialog with `is_focused` |
+| 15 | RISK-009 closes, and the CHANGELOG's "Tab can still reach the page behind a dialog" gap note is replaced |
+
+**0.10 Depends:** RFC 106 Unit B on `main`, and §B0c of its handoff (the write
+backstop) first, because this RFC's tests press dialog buttons that save.
 
 ---
 

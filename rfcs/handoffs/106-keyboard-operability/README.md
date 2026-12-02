@@ -215,6 +215,48 @@ panic**, so a harness press of Save still works and a test can assert that a
 save happened. The mechanism is yours. **Done when** an `strace` control like
 Unit A's shows zero writes to either file across the whole suite.
 
+### B0c. A backstop that does not depend on knowing every door — added 2026-12-02
+
+**Why.** B0b listed the doors by name (`prefs.save(`, `profiles.save(`). That
+design was mine, and it missed a third: `ProfileStore::touch`
+(`crates/aaai/src/profile/store.rs`) saves as a side effect. B5.4's press of
+*Open* reached it, and the GUI tests overwrote the operator's real
+`profiles.yaml` (review request 099). `ef3fcbd` closes that door, but a list
+of doors fails the same way again the next time the engine grows one.
+
+**Requirement.** Every operator-state file (`prefs.yaml`, `profiles.yaml`,
+`history.jsonl`) already resolves its path through one function,
+`UserStatePaths::resolve` (`crates/aaai/src/user_state.rs`; RFC 096 invariant
+5). Make that function **refuse, by panicking, to resolve the OS config
+directory in a process that has declared itself a test**, unless
+`AAAI_TEST_STATE_DIR` is set:
+
+- The engine exposes one switch, a `#[doc(hidden)] pub fn` with a name that
+  says what it does (for example `refuse_os_state_for_this_process()`), backed
+  by a process-global atomic. Production never calls it, and nothing changes
+  when it is not called.
+- The GUI's test-only `App` constructor (Unit A's A2) calls it, so every test
+  that builds an `App` is covered from its first line. The panic message names
+  the path it refused.
+- **Keep B0b's choke points and source scan.** They answer a different
+  question: did a save happen? The backstop answers: can any write reach the
+  operator's files at all?
+- **Proven to fire:** with the backstop on and `ef3fcbd`'s `touch_profile`
+  reverted, B5.4 fails with the panic naming `profiles.yaml`. Run that control
+  with **`HOME`, `XDG_CONFIG_HOME` and `AAAI_TEST_STATE_DIR` all unset or
+  pointed at a scratch directory**, and check before running that they are.
+  The panic should stop it before any write, but a control run must not stake
+  the operator's files on that.
+
+**A standing rule from 099:** any run that may write state — a control, a
+probe, an unguarded experiment — points `HOME` and `XDG_CONFIG_HOME` (and
+`APPDATA` and `LOCALAPPDATA` on Windows) at a scratch directory first. No
+exceptions.
+
+**Done when** the fired-control evidence above exists, and a whole-suite
+`strace` with HOME and XDG pointed at scratch shows no write outside `/tmp`
+and nothing created in the scratch home.
+
 ### B1. Every button becomes a focusable control
 
 `snora::design::control(&tokens, content)` — the builder of iced's `button`, so
