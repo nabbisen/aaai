@@ -314,8 +314,39 @@ Folded in, from review-request 087 §7:
   default, `TopEnd`, is the first candidate; check it against the toolbar
   before taking it.
 
+**Added 2026-11-30, authorized by the owner the same day — E, F and G,
+found by RFC 106 Unit A's headless layout check. F goes first.**
+
+- **F — first.** The first-run coach line's dismiss button (`Got it` / `了解`)
+  is laid out with **no width** at 800 × 550 in English and **at the default
+  1280 × 720 in Japanese**, so a Japanese user's first screen shows a dismiss
+  button with no label. Cause: the row is
+  `[coach text, a Fill spacer, the button]`
+  (`crates/aaai-gui/src/views/main_view.rs`, the `coach_line` block), and the
+  text keeps its natural width, so a long sentence takes the row and leaves
+  the button nothing. **Scheduled as its own slice**, right after RFC 106
+  Unit A lands and before Unit B. Handoff:
+  `rfcs/handoffs/115-elderly-reader-accessibility/s2b-f-coach-dismiss.md`.
+- **E.** At 800 × 550 the Main screen's three panes start at 400 / 200 / 200 px,
+  and the Dashboard in the 200 px middle pane is laid out with no width or no
+  height: 16 labels in English, 21 in Japanese. RFC 099 T8 called this size
+  usable. The fix is a choice between a layout that adapts to a small window and
+  an enforced minimum window size. RFC 115 §S3's larger text makes that choice
+  harder, so it is **designed with §S3 in view and measured**, not guessed.
+- **G.** The file-tree row can starve a status mark of width. On macOS the `+`
+  for an Added file collapsed, because the row's other marks borrowed a
+  system symbol font a few pixels wider. If a few pixels decide whether a mark
+  gets any width, a user's font can decide it too. Give the marks a column no
+  font can starve. **The headless check no longer shows this** once it bundles
+  its own fonts (review 094), so G is recorded here in order not to be lost.
+  **A second case, the same squeeze:** with an approved entry selected at
+  800 × 550, the middle pane's status word `All set` / `完了` collapsed with
+  the system fonts and does not with the bundled ones, so it left the list
+  (review request 095, item 6). G's own check covers it too.
+
 Done when the ratchet list is empty and `every_control_reaches_44px` asserts
-the plain rule with no list at all.
+the plain rule with no list at all; for E, F and G, when the layout check's
+known-debt list holds none of their lines, and G has its own check.
 
 ### S3 — A text-size preference
 

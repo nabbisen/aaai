@@ -19,7 +19,9 @@ newer release before you start, read its guide, and report either way.
 | **B** | The migration: every button to `snora::design::control`, the six pickers to `snora::design::select`, Tab, F6, and the safe-choice focus on the unsaved-changes dialog | **Yes** |
 
 **Do Unit A first and send it for review. Do not start Unit B until A is
-approved.** B is proved by A's harness, so building B first would mean proving
+approved.** *(2026-11-30: between the two, RFC 115 §S2b item F runs as its own
+slice — `rfcs/handoffs/115-elderly-reader-accessibility/s2b-f-coach-dismiss.md`.
+The order is Unit A → F → Unit B.)* B is proved by A's harness, so building B first would mean proving
 it by eye.
 
 **Commit locally and send each unit for review. Do not push either until it is
@@ -165,8 +167,10 @@ ship a CJK font; macOS and Windows do.
 - The harness **fails loudly** when it cannot find a font that covers Japanese
   — never measure `ja` silently. How you detect coverage is yours to choose;
   explain it.
-- `ci.yaml` installs a CJK font on Ubuntu (`fonts-noto-cjk` is the obvious
+- CI installs a CJK font on Ubuntu (`fonts-noto-cjk` is the obvious
   package). This **is a workflow change, so it is part of the review.**
+  *(Corrected 2026-11-30: this said `ci.yaml`, which runs no GUI test. The GUI
+  tests run only in `b0.yaml`, so that is where the step goes — review 093 §1.)*
 - Report the font each OS actually resolved for `ja`.
 
 ### A5. Unit A evidence plan
@@ -197,6 +201,19 @@ line to `"0.67"`, run `cargo update -p snora` (only the six snora crates move),
 and commit that alone, **before** any migration commit. Re-check for a newer
 release first, and read the 0.65 → 0.66 and 0.66 → 0.67 guides. It is part of
 Unit B's review, not pre-approved separately.
+
+### B0b. No test writes the operator's settings — before any migration commit
+
+Unit A stopped tests **reading** `prefs.yaml` and `profiles.yaml`. They can
+still **write** them: `prefs.save()` and `profiles.save()` resolve the real
+config directory. Today no test sends a message that saves. **B5.4 will**,
+because it presses every control, Settings' **Save** among them. So close it
+first (review 093 §3).
+
+Under `cfg(test)`, a save must not reach the disk. **Record it rather than
+panic**, so a harness press of Save still works and a test can assert that a
+save happened. The mechanism is yours. **Done when** an `strace` control like
+Unit A's shows zero writes to either file across the whole suite.
 
 ### B1. Every button becomes a focusable control
 

@@ -56,6 +56,7 @@ RFC 110 §8.
 | [110](accepted/110-modal-overlay-consolidation.md) | Modal Overlay Consolidation — hardcoded backdrops to snora's dim | V1 (after RFC 106) |
 | [115](accepted/115-elderly-reader-accessibility.md) | Elderly-Reader Accessibility — text size, target size, reachability | ABDD |
 | [116](accepted/116-snora-0-57-migration.md) | snora 0.57 Migration — the bump, detached from RFC 106; ships `Theme::System` | Prerequisite for 106, 110, 115 §S2b |
+| [119](accepted/119-dependency-licence-policy.md) | Dependency Licence Policy — Apache-2.0 kept, MPL-2.0 accepted, GPL/LGPL never; checked by cargo-deny | C0 |
 
 RFCs the owner has approved for implementation and that have not shipped. The
 folder is the source of truth for this state (RFC 000); each moves to `done/`
