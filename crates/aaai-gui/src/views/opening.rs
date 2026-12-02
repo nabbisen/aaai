@@ -9,7 +9,7 @@
 use iced::{
     Alignment::Center,
     Color, Element, Length, Padding,
-    widget::{button, column, container, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
 
@@ -108,7 +108,8 @@ pub fn view(app: &App) -> Element<'_, Message> {
         && !app.before_path.trim().is_empty()
         && !app.after_path.trim().is_empty()
         && !app.is_loading;
-    let start_btn = button(
+    let start_btn = snora::design::control(
+        &app.design_tokens,
         text(t!("opening.start_button").to_string())
             .size(app.design_tokens.typography.label.size)
             .line_height(app.design_tokens.typography.label.line_height)
@@ -265,7 +266,8 @@ fn folder_picker_card<'a>(
     } else {
         t!("opening.pick_folder")
     };
-    let pick_btn = button(
+    let pick_btn = snora::design::control(
+        &tokens,
         text(pick_btn_label.to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -317,7 +319,8 @@ fn optional_settings_section(app: &App) -> Element<'_, Message> {
     let expanded = app.optional_settings_expanded;
     let arrow = if expanded { "▾" } else { "▸" };
 
-    let header = button(
+    let header = snora::design::control(
+        &app.design_tokens,
         row![
             text(arrow)
                 .size(app.design_tokens.typography.label.size)
@@ -336,6 +339,8 @@ fn optional_settings_section(app: &App) -> Element<'_, Message> {
         .align_y(Center),
     )
     .on_press(Message::ToggleOptionalSettings)
+    // Showing or hiding the fields after it must not drop the keyboard's place.
+    .keeps_focus("opening-optional-settings")
     .style({
         let t = app.design_tokens.clone();
         move |_theme, s| crate::style::btn_ghost(&t, s)
@@ -389,7 +394,8 @@ where
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.md]))
         .size(tokens.typography.body_small.size)
         .line_height(tokens.typography.body_small.line_height);
-    let pick_btn = button(
+    let pick_btn = snora::design::control(
+        tokens,
         text(t!("opening.pick_file").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -450,7 +456,8 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
         .line_height(app.design_tokens.typography.body_small.line_height)
         .color(crate::style::to_iced(app.design_tokens.palette.text_muted))
         .font(iced::Font::MONOSPACE);
-        let open_btn = button(
+        let open_btn = snora::design::control(
+            &app.design_tokens,
             text(t!("opening.open_recent").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
@@ -462,7 +469,8 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
         ]));
 
         let t_del = app.design_tokens.clone();
-        let delete_btn = button(
+        let delete_btn = snora::design::control(
+            &app.design_tokens,
             text("×")
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height)

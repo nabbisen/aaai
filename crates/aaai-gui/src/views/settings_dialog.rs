@@ -5,7 +5,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
 
@@ -20,6 +20,38 @@ pub fn view<'a>(
     draft: &'a UserPrefs,
     locale: &'a str,
     tokens: &'a snora::design::Tokens,
+) -> Element<'a, Message> {
+    // The dialog is as tall as its content, up to the window: past that the
+    // sections scroll and the title and the Save / Cancel row stay put. Every
+    // control is at least `targets.min` (44 px) high, so the content is tall,
+    // and at 800 x 550 a fixed column starved the last row — Save and Cancel —
+    // of any room at all (RFC 106 Unit B, B1).
+    iced::widget::responsive(move |window| {
+        iced::widget::center(dialog(draft, locale, tokens, scroll_budget(window, tokens))).into()
+    })
+    .into()
+}
+
+/// Room for the scrolling part of the dialog in a window of `window` size:
+/// what is left after the dialog's own padding, the pinned title, the pinned
+/// action row (at least the minimum target), the two rules and the gaps
+/// between its five rows, and a margin to the window's edge.
+fn scroll_budget(window: iced::Size, tokens: &snora::design::Tokens) -> f32 {
+    let title = tokens.typography.title.size * tokens.typography.title.line_height;
+    let actions = tokens.targets.min;
+    let rules = 2.0;
+    let gaps = 4.0 * tokens.spacing.lg;
+    let padding = 2.0 * tokens.spacing.xl;
+    let margin = 2.0 * tokens.spacing.lg;
+    (window.height - padding - title - actions - rules - gaps - margin)
+        .max(2.0 * tokens.targets.min)
+}
+
+fn dialog<'a>(
+    draft: &'a UserPrefs,
+    locale: &'a str,
+    tokens: &'a snora::design::Tokens,
+    scroll_max: f32,
 ) -> Element<'a, Message> {
     // ── Title ─────────────────────────────────────────────────────────
     let title = text(t!("settings.title").to_string())
@@ -95,7 +127,8 @@ pub fn view<'a>(
                 .line_height(tokens.typography.body_small.line_height)
                 .width(Length::Fill);
 
-            let remove_btn = button(
+            let remove_btn = snora::design::control(
+                tokens,
                 text("×")
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height)
@@ -115,7 +148,8 @@ pub fn view<'a>(
         })
         .collect();
 
-    let add_btn = button(
+    let add_btn = snora::design::control(
+        tokens,
         text(t!("settings.add_dir").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -133,7 +167,8 @@ pub fn view<'a>(
         column![ignored_label, ignored_hint, dir_list, add_btn,].spacing(tokens.spacing.sm);
 
     // ── Action buttons ────────────────────────────────────────────────
-    let cancel_btn = button(
+    let cancel_btn = snora::design::control(
+        tokens,
         text(t!("settings.cancel").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -145,7 +180,8 @@ pub fn view<'a>(
         move |_th, s| crate::style::btn_secondary(&t, s)
     });
 
-    let save_btn = button(
+    let save_btn = snora::design::control(
+        tokens,
         text(t!("settings.save").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -217,14 +253,21 @@ pub fn view<'a>(
 
     let theme_section = column![theme_label, theme_pick].spacing(tokens.spacing.sm);
 
-    let body = column![
-        title,
-        separator(tokens),
+    let sections = column![
         theme_section,
         separator(tokens),
         language_section,
         separator(tokens),
         ignored_section,
+    ]
+    .spacing(tokens.spacing.lg)
+    // Room for the scrollbar beside the content.
+    .padding(Padding::ZERO.right(tokens.spacing.md));
+
+    let body = column![
+        title,
+        separator(tokens),
+        container(scrollable(sections)).max_height(scroll_max),
         separator(tokens),
         actions,
     ]

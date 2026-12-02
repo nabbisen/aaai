@@ -54,6 +54,9 @@ pub(super) struct Site {
     pub nested_padding: Vec<String>,
     /// `(size expr, line-height expr)` for each text sized inside the arguments.
     pub texts: Vec<(String, Option<String>)>,
+    /// Built by `snora::design::control`, which floors the target at
+    /// `Tokens::targets.min` on both axes (RFC 106 Unit B, B1).
+    pub designed: bool,
 }
 
 /// Size a site resolves to under one set of tokens. `height` is exact (token
@@ -67,6 +70,10 @@ pub(super) struct Measure {
     pub font: f32,
     /// Width is `Length::Fill` — decided by the layout, not by content.
     pub fill_width: bool,
+    /// The least either axis can be: `Tokens::targets.min` for a
+    /// `snora::design::control`, which guarantees it, and `0` for every
+    /// widget iced builds on its own.
+    pub floor: f32,
 }
 
 // ── Source masking and matching ───────────────────────────────────────────
@@ -224,8 +231,16 @@ fn calls_within(src: &[char], mask: &[char], start: usize, end: usize) -> Vec<Ca
     found
 }
 
-const CONSTRUCTORS: [(&str, Kind); 5] = [
+/// Whether the text just before `at` ends with `prefix`.
+fn prefix_is(mk: &[char], at: usize, prefix: &str) -> bool {
+    let want: Vec<char> = prefix.chars().collect();
+    at >= want.len() && mk[at - want.len()..at] == want[..]
+}
+
+const CONSTRUCTORS: [(&str, Kind); 6] = [
     ("button", Kind::Button),
+    // Only `snora::design::control(..)`; any other `control(` is not ours.
+    ("control", Kind::Button),
     ("text_input", Kind::TextInput),
     ("text_editor", Kind::TextEditor),
     ("pick_list", Kind::PickList),
@@ -280,6 +295,10 @@ pub(super) fn scan_source(rel_path: &str, text: &str) -> Vec<Site> {
                     let prev: String = mk[i.saturating_sub(4)..i].iter().collect();
                     let is_method = i > 0 && mk[i - 1] == '.';
                     let is_item = prev.trim_end().ends_with("fn");
+                    let designed = name == "control" && prefix_is(&mk, i, "design::");
+                    if name == "control" && !designed {
+                        continue;
+                    }
                     if j < n
                         && mk[j] == '('
                         && !is_method
@@ -325,6 +344,7 @@ pub(super) fn scan_source(rel_path: &str, text: &str) -> Vec<Site> {
                             chain: chain_after(&src, &mk, close + 1),
                             nested_padding,
                             texts,
+                            designed,
                         });
                     }
                     break;
@@ -546,13 +566,15 @@ pub(super) fn measure(
     let fixed = chain_arg(site, "height")
         .and_then(|h| h.split("Fixed(").nth(1))
         .and_then(|h| h.trim_end_matches(')').trim().parse::<f32>().ok());
-    let height = fixed.unwrap_or(text_h + pad_v);
+    let floor = if site.designed { t.targets.min } else { 0.0 };
+    let height = fixed.unwrap_or(text_h + pad_v).max(floor);
 
     Ok(Measure {
         height,
         pad_h,
         font,
         fill_width,
+        floor,
     })
 }
 
@@ -586,6 +608,38 @@ mod tests {
             m.height
         );
         assert!((m.pad_h - 32.0).abs() < 1e-4);
+    }
+
+    /// RFC 106 Unit B, B1 — `snora::design::control(tokens, ..)` is a Button
+    /// site, ids unchanged from the `button(` it replaced, and its target is
+    /// floored at `Tokens::targets.min` on both axes; an iced `button` is not.
+    #[test]
+    fn a_design_control_is_floored_at_the_minimum_target_and_a_button_is_not() {
+        let t = tokens();
+        let body = "text(\"x\").size(tokens.typography.label.size)\
+                    .line_height(tokens.typography.label.line_height)";
+        let src = |ctor: &str| format!("fn v(tokens: &T) {{ let b = {ctor}{body}).on_press(M); }}");
+        let c = one(&src("snora::design::control(tokens, "));
+        // `control(tokens, text(..))`: the extra argument is not content.
+        assert_eq!(c.kind, Kind::Button);
+        assert!(c.designed);
+        let m = measure(&c, &t, None).unwrap();
+        assert!((m.height - t.targets.min).abs() < 1e-4, "{}", m.height);
+        assert!((m.floor - t.targets.min).abs() < 1e-4);
+
+        let b = one(&src("button("));
+        assert!(!b.designed);
+        let m = measure(&b, &t, None).unwrap();
+        assert!(m.height < t.targets.min, "an iced button has no floor");
+        assert_eq!(m.floor, 0.0);
+    }
+
+    /// A `control(` that is not `snora::design::control` is somebody else's
+    /// function, not an interactive widget.
+    #[test]
+    fn a_control_call_outside_snora_design_is_not_a_site() {
+        let sites = scan_source("t.rs", "fn v() { control(x); other::control(y); }");
+        assert!(sites.is_empty(), "{sites:?}");
     }
 
     #[test]

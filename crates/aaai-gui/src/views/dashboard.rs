@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, row, space, text},
+    widget::{column, container, row, space, text},
 };
 use rust_i18n::t;
 
@@ -158,7 +158,8 @@ pub fn view<'a>(
             .line_height(tokens.typography.body.line_height)
             .color(crate::style::to_iced(tokens.palette.success));
 
-        let export_btn = button(
+        let export_btn = snora::design::control(
+            tokens,
             text(t!("toolbar.report_output").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
@@ -166,7 +167,8 @@ pub fn view<'a>(
         .on_press(crate::app::Message::ExportReport)
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.xl]));
 
-        let new_audit_btn = button(
+        let new_audit_btn = snora::design::control(
+            tokens,
             text(t!("dashboard.new_audit").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),

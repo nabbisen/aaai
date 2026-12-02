@@ -10,7 +10,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, row, space, text},
+    widget::{column, container, row, space, text},
 };
 use rust_i18n::t;
 
@@ -43,7 +43,8 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
 
     // RFC 086 — primary row shows only safe choices: Stay | Save and leave.
     let t1 = tokens.clone();
-    let cancel_btn = button(
+    let cancel_btn = snora::design::control(
+        tokens,
         text(t!("nav_guard.cancel").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -53,7 +54,8 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
     .style(move |_theme, s| btn_secondary(&t1, s));
 
     let t2 = tokens.clone();
-    let save_btn = button(
+    let save_btn = snora::design::control(
+        tokens,
         text(t!("nav_guard.save_and_leave").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
@@ -66,7 +68,8 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
     // state) or the actual danger button once revealed.
     let secondary: Element<'_, Message> = if show_discard {
         let t3 = tokens.clone();
-        button(
+        snora::design::control(
+            tokens,
             text(t!("nav_guard.discard_and_leave").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
@@ -77,7 +80,8 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
         .into()
     } else {
         let t4 = tokens.clone();
-        button(
+        snora::design::control(
+            tokens,
             text(t!("nav_guard.more_choices").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),

@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, pick_list, row, scrollable, space, text, text_input},
+    widget::{column, container, pick_list, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
 
@@ -133,7 +133,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
 
     // ── RFC 054: glob-pattern toggle ─────────────────────────────────
     let pattern_arrow = if ins.use_pattern { "▾" } else { "▸" };
-    let pattern_toggle = button(
+    let pattern_toggle = snora::design::control(
+        &app.design_tokens,
         text(format!("{} {}", pattern_arrow, t!("inspector.use_pattern")))
             .size(app.design_tokens.typography.label.size)
             .line_height(app.design_tokens.typography.label.line_height)
@@ -142,6 +143,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
             )),
     )
     .on_press(Message::ToggleUsePattern)
+    // The pattern field appears after it; focus stays here.
+    .keeps_focus("inspector-use-pattern")
     .style({
         let t = app.design_tokens.clone();
         move |_th, s| crate::style::btn_ghost(&t, s)
@@ -184,7 +187,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
                     .iter()
                     .map(|s| {
                         let s2 = s.clone();
-                        button(
+                        snora::design::control(
+                            &app.design_tokens,
                             text(s)
                                 .size(app.design_tokens.typography.label.size)
                                 .line_height(app.design_tokens.typography.label.line_height)
@@ -498,7 +502,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
     } else {
         t!("inspector.advanced_toggle_show").to_string()
     };
-    let toggle_btn = button(
+    let toggle_btn = snora::design::control(
+        &app.design_tokens,
         text(format!(
             "{} {}",
             if effective_advanced_expanded {
@@ -515,6 +520,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         )),
     )
     .on_press(Message::ToggleAdvancedInspector)
+    // The advanced fields appear after it; focus stays here.
+    .keeps_focus("inspector-advanced-toggle")
     .style({
         let t = app.design_tokens.clone();
         move |_th, s| crate::style::btn_ghost(&t, s)
@@ -549,7 +556,8 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
     // button lives here in the inspector so it's contextually near the
     // approval details, not mixed with the main save/rerun actions.
     if far.status == AuditStatus::Ok {
-        let revert_btn = button(
+        let revert_btn = snora::design::control(
+            &app.design_tokens,
             text(t!("inspector.revert_to_pending").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
@@ -690,14 +698,16 @@ fn build_strategy_form<'a>(
                             .on_input(move |s| Message::LineRuleLineChanged(i, s))
                             .padding(tokens.spacing.sm)
                             .font(iced::Font::MONOSPACE);
-                    let del = button(
+                    let del = snora::design::control(
+                        tokens,
                         text("✕")
                             .size(tokens.typography.label.size)
                             .line_height(tokens.typography.label.line_height),
                     )
                     .on_press(Message::RemoveLineRule(i))
                     .padding(tokens.spacing.xs);
-                    let done = button(
+                    let done = snora::design::control(
+                        tokens,
                         text("✓")
                             .size(tokens.typography.label.size)
                             .line_height(tokens.typography.label.line_height),
@@ -736,7 +746,8 @@ fn build_strategy_form<'a>(
                         let success = crate::style::to_iced(tokens.palette.success);
                         (Color { a: 0.10, ..success }, success, "Added")
                     };
-                    let block = button(
+                    let block = snora::design::control(
+                        tokens,
                         container(
                             column![
                                 text(format!("- action: {action_label}"))
@@ -774,7 +785,8 @@ fn build_strategy_form<'a>(
             }
 
             col = col.push(
-                button(
+                snora::design::control(
+                    tokens,
                     text(t!("inspector.add_rule").to_string())
                         .size(tokens.typography.label.size)
                         .line_height(tokens.typography.label.line_height),

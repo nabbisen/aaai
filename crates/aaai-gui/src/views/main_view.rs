@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, pane_grid, row, scrollable, space, text, text_input},
+    widget::{column, container, pane_grid, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
 
@@ -53,7 +53,8 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
     //  • Icon glyphs clarified: Save = ↓, Open = ←, Export = ↑, Undo = ↩
 
     let toolbar_btn = |icon: &'a str, label: String, msg: Message| -> Element<'a, Message> {
-        button(
+        snora::design::control(
+            &app.design_tokens,
             row![
                 text(icon)
                     .size(app.design_tokens.typography.label.size)
@@ -209,12 +210,16 @@ fn build_filter_bar<'a>(app: &'a App) -> Element<'a, Message> {
             None => t!(base_key).to_string(),
         };
         let active = app.filter_mode == mode;
-        let btn = button(
+        let btn = snora::design::control(
+            &app.design_tokens,
             text(label)
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
         )
         .on_press(Message::SetFilter(mode))
+        // The press changes the tree below the chip; the chip stays and
+        // keeps focus. The id names the chip, not its place.
+        .keeps_focus(format!("filter:{base_key}"))
         .padding(Padding::from([
             app.design_tokens.spacing.md,
             app.design_tokens.spacing.lg,
@@ -240,7 +245,8 @@ fn build_filter_bar<'a>(app: &'a App) -> Element<'a, Message> {
     };
 
     // RFC 076 — status legend ? button at the right of the filter bar
-    let legend_btn = button(
+    let legend_btn = snora::design::control(
+        &app.design_tokens,
         text("?")
             .size(app.design_tokens.typography.label.size)
             .line_height(app.design_tokens.typography.label.line_height),
@@ -389,7 +395,8 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
     // explanation of what they're looking at without interrupting experts
     // (they dismiss it once and it stays gone for the session).
     let coach_line: Option<Element<'_, Message>> = if !app.coach_dismissed {
-        let dismiss_btn = button(
+        let dismiss_btn = snora::design::control(
+            &app.design_tokens,
             text(t!("main.coach_dismiss").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
@@ -472,7 +479,8 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
             let is_collapsed = app.collapsed_dirs.contains(&dir);
             let icon = if is_collapsed { "▶" } else { "▼" };
             let dir_clone = dir.clone();
-            let dir_btn = button(
+            let dir_btn = snora::design::control(
+                &app.design_tokens,
                 row![
                     space().width(Length::Fixed((parts.len().saturating_sub(1)) as f32 * 14.0)),
                     text(format!("{icon} {}", parts[parts.len() - 2]))
@@ -490,6 +498,10 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
                 .align_y(iced::Alignment::Center),
             )
             .on_press(Message::ToggleDir(dir_clone))
+            // Opening or closing a folder adds or removes the rows after it.
+            // The id is the folder's path: a row number names another row
+            // once a folder above it opens (snora 0.66, keeps_focus).
+            .keeps_focus(format!("node:{dir}"))
             .width(Length::Fill)
             .padding(Padding::from([
                 app.design_tokens.spacing.xs,
@@ -621,7 +633,8 @@ fn build_file_row<'a>(
         ..Default::default()
     };
 
-    button(
+    snora::design::control(
+        &app.design_tokens,
         container(full_row)
             .width(Length::Fill)
             .padding(Padding::from([
@@ -754,7 +767,8 @@ fn build_bottom_bar<'a>(app: &'a App) -> Element<'a, Message> {
     };
 
     let t_approve = app.design_tokens.clone();
-    let approve_btn_inner = button(
+    let approve_btn_inner = snora::design::control(
+        &app.design_tokens,
         text(t!("bottombar.approve_and_save").to_string())
             .size(app.design_tokens.typography.label.size)
             .line_height(app.design_tokens.typography.label.line_height)

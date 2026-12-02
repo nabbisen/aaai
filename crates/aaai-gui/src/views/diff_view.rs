@@ -78,7 +78,8 @@ fn build_tab_bar(
         } else {
             iced::Border::default()
         };
-        iced::widget::button(
+        snora::design::control(
+            tokens,
             iced::widget::container(
                 text(label)
                     .size(tokens.typography.label.size)

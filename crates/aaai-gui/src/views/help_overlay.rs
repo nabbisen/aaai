@@ -5,7 +5,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{button, column, container, row, text},
+    widget::{column, container, row, text},
 };
 use rust_i18n::t;
 
@@ -89,7 +89,8 @@ pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
         .collect();
 
     // Close button
-    let close_btn = button(
+    let close_btn = snora::design::control(
+        tokens,
         text(t!("help.close").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),

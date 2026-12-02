@@ -425,36 +425,36 @@ const REGISTRY: &[Entry] = &[
     ),
     // ── views/settings_dialog.rs ────────────────────────────────────────
     e(
-        "views/settings_dialog.rs::view#1",
+        "views/settings_dialog.rs::dialog#1",
         Kind::PickList,
         Width::Dynamic { min_glyphs: 7 },
     ),
     e(
-        "views/settings_dialog.rs::view#2",
+        "views/settings_dialog.rs::dialog#2",
         Kind::TextInput,
         Width::Fill,
     ),
-    label("views/settings_dialog.rs::view#3", Kind::Button, "×", &[]),
+    label("views/settings_dialog.rs::dialog#3", Kind::Button, "×", &[]),
     label(
-        "views/settings_dialog.rs::view#4",
+        "views/settings_dialog.rs::dialog#4",
         Kind::Button,
         "",
         &["settings.add_dir"],
     ),
     label(
-        "views/settings_dialog.rs::view#5",
+        "views/settings_dialog.rs::dialog#5",
         Kind::Button,
         "",
         &["settings.cancel"],
     ),
     label(
-        "views/settings_dialog.rs::view#6",
+        "views/settings_dialog.rs::dialog#6",
         Kind::Button,
         "",
         &["settings.save"],
     ),
     e(
-        "views/settings_dialog.rs::view#7",
+        "views/settings_dialog.rs::dialog#7",
         Kind::PickList,
         Width::Fill,
     ),
@@ -480,56 +480,24 @@ const REGISTRY: &[Entry] = &[
 /// `Tokens::targets.min`), the rescoped RFC 106, and RFC 115 §S2b. Do not add
 /// to this list to make a test pass; fix the control.
 const KNOWN_DEBT: &[(&str, f32)] = &[
-    ("views/dashboard.rs::view#1", 32.8),
-    ("views/dashboard.rs::view#2", 32.8),
-    ("views/diff_view.rs::build_tab_bar#1", 42.8),
-    ("views/help_overlay.rs::view#1", 32.8),
     ("views/inspector.rs::build_strategy_form#1", 36.8),
     ("views/inspector.rs::build_strategy_form#10", 36.8),
     ("views/inspector.rs::build_strategy_form#2", 28.8),
     ("views/inspector.rs::build_strategy_form#3", 36.8),
-    ("views/inspector.rs::build_strategy_form#4", 24.8),
-    ("views/inspector.rs::build_strategy_form#5", 24.8),
-    ("views/inspector.rs::build_strategy_form#7", 24.8),
     ("views/inspector.rs::build_strategy_form#8", 36.8),
     ("views/inspector.rs::build_strategy_form#9", 28.8),
     ("views/inspector.rs::view#10", 36.8),
-    ("views/inspector.rs::view#11", 24.8),
-    ("views/inspector.rs::view#12", 32.8),
-    ("views/inspector.rs::view#2", 24.8),
     ("views/inspector.rs::view#3", 34.9),
-    ("views/inspector.rs::view#4", 24.8),
     ("views/inspector.rs::view#5", 36.8),
     ("views/inspector.rs::view#6", 36.8),
     ("views/inspector.rs::view#7", 36.8),
     ("views/inspector.rs::view#8", 36.8),
     ("views/inspector.rs::view#9", 22.3),
-    ("views/main_view.rs::build_bottom_bar#1", 40.8),
-    ("views/main_view.rs::build_file_row#1", 26.9),
-    ("views/main_view.rs::build_file_tree#1", 24.8),
-    ("views/main_view.rs::build_file_tree#2", 24.8),
-    ("views/main_view.rs::build_filter_bar#1", 40.8),
-    ("views/main_view.rs::build_filter_bar#2", 32.8),
     ("views/main_view.rs::build_search_bar#1", 26.9),
-    ("views/main_view.rs::build_toolbar#1", 40.8),
-    ("views/nav_guard.rs::view#1", 32.8),
-    ("views/nav_guard.rs::view#2", 32.8),
-    ("views/nav_guard.rs::view#3", 32.8),
-    ("views/nav_guard.rs::view#4", 32.8),
     ("views/opening.rs::file_picker_row#1", 34.9),
-    ("views/opening.rs::file_picker_row#2", 32.8),
-    ("views/opening.rs::folder_picker_card#1", 40.8),
-    ("views/opening.rs::optional_settings_section#1", 32.8),
-    ("views/opening.rs::recent_projects_section#1", 32.8),
-    ("views/opening.rs::recent_projects_section#2", 32.8),
-    ("views/opening.rs::view#1", 40.8),
-    ("views/settings_dialog.rs::view#1", 24.9),
-    ("views/settings_dialog.rs::view#2", 26.9),
-    ("views/settings_dialog.rs::view#3", 24.8),
-    ("views/settings_dialog.rs::view#4", 24.8),
-    ("views/settings_dialog.rs::view#5", 32.8),
-    ("views/settings_dialog.rs::view#6", 32.8),
-    ("views/settings_dialog.rs::view#7", 30.8),
+    ("views/settings_dialog.rs::dialog#1", 24.9),
+    ("views/settings_dialog.rs::dialog#2", 26.9),
+    ("views/settings_dialog.rs::dialog#7", 30.8),
 ];
 
 /// Controls that are interactive and ours to the user, but built by a
@@ -617,7 +585,7 @@ fn width_estimate(entry: &Entry, m: &scan::Measure) -> Option<f32> {
             }
         }
     };
-    Some(m.pad_h + content)
+    Some((m.pad_h + content).max(m.floor))
 }
 
 struct Row {

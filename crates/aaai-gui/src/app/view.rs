@@ -122,7 +122,7 @@ impl App {
         use iced::{
             Alignment::Center,
             Length,
-            widget::{button, container, row, space, text, tooltip},
+            widget::{container, row, space, text, tooltip},
         };
 
         // RFC 036 — language picker moved to Settings dialog.
@@ -139,7 +139,8 @@ impl App {
          -> Element<'_, Message> {
             let tokens = &self.design_tokens;
             tooltip(
-                button(
+                snora::design::control(
+                    tokens,
                     row![
                         text(glyph)
                             .size(tokens.typography.label.size)
