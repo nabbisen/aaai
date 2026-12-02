@@ -16,6 +16,24 @@
 > **Lifted 2026-11-18.** snora 0.65 is on `main`, and the handoff is rewritten
 > around option (d) in two units (test foundation, then migration). **§6c is
 > the acceptance contract; §6's conditions 1–3 are superseded by it.**
+>
+> **Implemented 2026-12-02** — Units A and B and B0c are on `main`, ending at
+> `62fe8da`. Reviews 093–101 are in `.git-exclude/reviewed/`. Two named gaps
+> wait on snora, which answered on 2026-12-02
+> (`.git-exclude/upstream/snora/receive/0.67.0/snora-to-aaai-2026-12-02.md`):
+>
+> - **The strategy picker is still an iced `pick_list`**, so the keyboard cannot
+>   change a strategy. snora 0.68 lets a select's label wrap so that its chevron
+>   keeps its width. Migrate the picker in the 0.68 bump. That is one call site in
+>   `views/inspector.rs`, plus the scenes for the three selects that review
+>   request 099 finding 8 found unrendered.
+> - **Tab can land on a control scrolled out of view** (the `HIDDEN_STOPS`
+>   ratchet). snora plans to scroll the focused control into view, expected with
+>   0.69. **We do not build our own in the meantime.** The ratchet holds the
+>   count, the gap does not block a release, and snora's version will replace any
+>   fallback of ours. Revisit if 0.69 slips past the next release.
+>
+> The page behind a dialog (RISK-009) is RFC 110's, not this RFC's.
 
 **Tracks.** NF-4 / ABDD keyboard completeness. No existing milestone covers
 this — see §8.
