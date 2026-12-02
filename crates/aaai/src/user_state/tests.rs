@@ -119,11 +119,28 @@ fn ensure_for_write_creates_root() {
 // ── RFC 106 Unit B, B0c — the process-wide refusal ──────────────────────────
 
 #[test]
-#[should_panic(expected = "profiles-would-be-here/aaai")]
 fn a_declared_test_process_refuses_the_os_config_directory() {
-    super::refuse_if_declared(true, false, || {
-        Some(PathBuf::from("profiles-would-be-here"))
-    });
+    // The path is built with `join`, as the code under test builds it: the
+    // separator is the platform's (`\` on Windows), so it is not spelled here.
+    let named = PathBuf::from("profiles-would-be-here")
+        .join("aaai")
+        .display()
+        .to_string();
+    let caught = std::panic::catch_unwind(|| {
+        super::refuse_if_declared(true, false, || {
+            Some(PathBuf::from("profiles-would-be-here"))
+        });
+    })
+    .expect_err("a declared test process must refuse");
+    let message = caught
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| caught.downcast_ref::<&str>().map(|s| (*s).to_string()))
+        .expect("a string panic message");
+    assert!(
+        message.contains(&named),
+        "the panic should name {named}, got: {message}"
+    );
 }
 
 #[test]
