@@ -128,7 +128,7 @@ impl App {
             Message::FileDropped(path) => return self.file_dropped(path),
 
             // ── RFC 007: navigation ───────────────────────────────────
-            Message::BackToOpening => self.back_to_opening(),
+            Message::BackToOpening => return self.back_to_opening(),
             Message::Traverse(key, modifiers) => {
                 if let Some(task) = snora::keyboard::traverse(key, modifiers) {
                     return task;

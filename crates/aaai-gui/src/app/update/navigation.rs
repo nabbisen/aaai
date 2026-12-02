@@ -73,13 +73,17 @@ impl App {
         self.diff_view_mode = mode;
     }
 
-    pub(in crate::app) fn back_to_opening(&mut self) {
+    pub(in crate::app) fn back_to_opening(&mut self) -> Task<Message> {
         if self.dirty {
             // RFC 041 — open confirmation dialog instead of passive toast.
             self.nav_guard_open = true;
             self.nav_guard_show_discard = false; // RFC 086 — start hidden
+            // RFC 106 Unit B, B4 — open on the safe choice. The task runs on
+            // the new view, where the dialog's button exists.
+            iced::widget::operation::focus(crate::views::nav_guard::KEEP_REVIEWING_ID)
         } else {
             self.do_leave_to_opening();
+            Task::none()
         }
     }
 

@@ -18,6 +18,11 @@ use crate::app::Message;
 use crate::style::{btn_danger, btn_ghost, btn_primary, btn_secondary};
 use snora::design::Tokens;
 
+/// The id of the dialog's safe choice, *Stay here*. `App` focuses it when the
+/// dialog opens, so a reflexive Enter keeps the user reviewing instead of
+/// reaching RFC 086's discard (RFC 106 Unit B, B4).
+pub const KEEP_REVIEWING_ID: &str = "nav-guard-keep";
+
 pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> {
     let title = text(t!("nav_guard.title").to_string())
         .size(tokens.typography.title.size)
@@ -50,6 +55,7 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
             .line_height(tokens.typography.label.line_height),
     )
     .on_press(Message::NavGuardCancel)
+    .id(KEEP_REVIEWING_ID)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]))
     .style(move |_theme, s| btn_secondary(&t1, s));
 
