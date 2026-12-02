@@ -181,6 +181,10 @@ pub enum Message {
 
     // RFC 005: keyboard focus messages
     DeselectEntry,
+    /// RFC 106 Unit B, B3 — Tab or Shift+Tab: move focus between controls.
+    Traverse(iced::keyboard::Key, iced::keyboard::Modifiers),
+    /// RFC 106 §5 — F6 or Shift+F6: cycle the panes and move focus a zone on.
+    CycleZones(snora::focus::Cycle),
     FocusNext,
     FocusPrev,
     FocusSearch,

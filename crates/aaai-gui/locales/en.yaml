@@ -282,6 +282,7 @@ help:
   undo: Undo last save
   export: Save report
   navigate: Navigate file list
+  next_control: Move between controls
   cycle_pane: Cycle pane focus
   approve: Toggle approval
   search: Focus search

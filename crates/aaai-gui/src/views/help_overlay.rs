@@ -60,8 +60,8 @@ pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
         ("Ctrl + Enter", "help.approve_and_save"),
         ("Ctrl + E", "help.export"),
         ("↑ / ↓", "help.navigate"),
-        ("Tab / Shift+Tab", "help.cycle_pane"),
-        ("Enter", "help.approve"),
+        ("Tab / Shift+Tab", "help.next_control"),
+        ("F6 / Shift+F6", "help.cycle_pane"),
         ("/", "help.search"),
         ("?", "help.show_help"),
     ];

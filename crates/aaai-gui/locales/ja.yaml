@@ -271,6 +271,7 @@ help:
   undo: 最後の保存を元に戻す
   export: レポートを保存
   navigate: ファイルリストを移動
+  next_control: コントロール間を移動
   cycle_pane: ペインフォーカスを切り替え
   approve: 承認のトグル
   search: 検索フォーカス

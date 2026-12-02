@@ -48,13 +48,19 @@ impl App {
                             Message::SelectNext
                         }
                         (Key::Named(iced::keyboard::key::Named::ArrowUp), _) => Message::SelectPrev,
-                        // RFC 005: Tab / Shift+Tab for pane focus cycling
-                        (Key::Named(iced::keyboard::key::Named::Tab), m)
-                            if m.contains(Modifiers::SHIFT) =>
-                        {
-                            Message::FocusPrev
+                        // RFC 106 Unit B, B3 — Tab and Shift+Tab move between
+                        // controls, through snora (iced binds no Tab itself).
+                        // They used to cycle the three panes; that moved to F6.
+                        (Key::Named(iced::keyboard::key::Named::Tab), m) => {
+                            Message::Traverse(key, m)
                         }
-                        (Key::Named(iced::keyboard::key::Named::Tab), _) => Message::FocusNext,
+                        // RFC 106 §5 — F6 / Shift+F6 cycle the panes.
+                        (Key::Named(iced::keyboard::key::Named::F6), m) => {
+                            match snora::keyboard::cycle_zones(key, m) {
+                                Some(cycle) => Message::CycleZones(cycle),
+                                None => Message::Noop,
+                            }
+                        }
                         // RFC 005: / key → focus search
                         (Key::Character("/"), m)
                             if !m.contains(Modifiers::CTRL) && !m.contains(Modifiers::ALT) =>
@@ -69,10 +75,8 @@ impl App {
                         {
                             Message::ApproveAndSave
                         }
-                        // RFC 005: Enter → focus inspector reason
-                        (Key::Named(iced::keyboard::key::Named::Enter), _) => {
-                            Message::FocusInspectorReason
-                        }
+                        // Plain Enter is no longer ours (RFC 106 Unit B, B3): it
+                        // presses the focused control, which is that control's job.
                         // RFC 038: ? key → toggle keyboard help overlay
                         (Key::Character("?"), _) => Message::ToggleHelp,
                         // Escape — handled via EscapeKey to avoid capturing self in the closure

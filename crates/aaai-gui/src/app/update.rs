@@ -129,6 +129,18 @@ impl App {
 
             // ── RFC 007: navigation ───────────────────────────────────
             Message::BackToOpening => self.back_to_opening(),
+            Message::Traverse(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::CycleZones(cycle) => {
+                match cycle {
+                    snora::focus::Cycle::Forward => self.focus_next(),
+                    snora::focus::Cycle::Backward => self.focus_prev(),
+                }
+                return snora::keyboard::focus_zone(cycle);
+            }
             Message::FocusNext => self.focus_next(),
             Message::FocusPrev => self.focus_prev(),
             Message::FocusSearch => self.focus_search(),
