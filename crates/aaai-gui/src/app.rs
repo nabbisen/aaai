@@ -166,6 +166,19 @@ pub struct App {
 
     // Phase 6: undo stack (stores path of last upserted entry)
     pub undo_stack: Vec<String>,
+
+    /// RFC 106 Unit B, B0b — every settings write a test caused, in order. See
+    /// [`App::persist_prefs`].
+    #[cfg(test)]
+    pub(crate) recorded_saves: Vec<SavedFile>,
+}
+
+/// Which of the operator's two settings files a write was meant for.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SavedFile {
+    Prefs,
+    Profiles,
 }
 
 impl Default for App {
@@ -268,6 +281,36 @@ impl App {
                 tree
             },
             focus: None,
+            #[cfg(test)]
+            recorded_saves: Vec::new(),
+        }
+    }
+
+    /// Write `prefs.yaml`. **The only place the GUI does.**
+    ///
+    /// RFC 104 §7a gate S1, write half: a test must never write the
+    /// operator's real settings. Under `cfg(test)` the write is recorded in
+    /// [`App::recorded_saves`] instead, so a harness that presses *Save* still
+    /// works and a test can assert that a save happened. The running
+    /// application is unchanged.
+    pub(in crate::app) fn persist_prefs(&mut self) {
+        #[cfg(not(test))]
+        self.prefs.save();
+        #[cfg(test)]
+        self.recorded_saves.push(SavedFile::Prefs);
+    }
+
+    /// Write `profiles.yaml`; see [`App::persist_prefs`]. Under `cfg(test)`
+    /// it records the write and reports success.
+    pub(in crate::app) fn persist_profiles(&mut self) -> anyhow::Result<()> {
+        #[cfg(not(test))]
+        {
+            self.profiles.save()
+        }
+        #[cfg(test)]
+        {
+            self.recorded_saves.push(SavedFile::Profiles);
+            Ok(())
         }
     }
 }

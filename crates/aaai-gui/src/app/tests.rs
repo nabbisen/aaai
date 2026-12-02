@@ -204,3 +204,95 @@ fn rfc116_os_mode_changes_tokens_only_under_system_choice() {
 fn app_default_cannot_read_the_operators_settings_in_a_test() {
     let _ = App::default();
 }
+
+// ── RFC 106 Unit B, B0b — gate S1, the write half ──────────────────────────
+//
+// Unit A stopped tests *reading* the operator's `prefs.yaml` and
+// `profiles.yaml`. These hold the other half: under `cfg(test)` every settings
+// write is recorded in `App::recorded_saves` instead of reaching the disk, and
+// no code path can write them any other way.
+
+/// Every path that writes a settings file, driven by its message. Each must be
+/// recorded (so a harness can press *Save* and a test can see that it
+/// happened) and none may reach the disk. The disk half is the `strace`
+/// control in the Unit B report: zero writes to either file across the suite.
+#[test]
+fn every_settings_write_is_recorded_not_performed() {
+    use super::SavedFile::{Prefs, Profiles};
+    let _owner = crate::i18n::LOCALE_OWNER
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+
+    // A theme change saves prefs.
+    let mut app = App::for_test();
+    let _ = app.update(Message::SetTheme(AppTheme::Dark));
+    assert_eq!(app.recorded_saves, [Prefs]);
+
+    // Settings → Save saves prefs.
+    let mut app = App::for_test();
+    app.settings_draft = app.prefs.clone();
+    let _ = app.update(Message::SaveSettings);
+    assert_eq!(app.recorded_saves, [Prefs]);
+
+    // Saving a named profile saves profiles, and reports success to its caller
+    // (the "saved" toast, not the "couldn't write" one).
+    let mut app = App::for_test();
+    app.profile_name_input = "demo".into();
+    let _ = app.update(Message::SaveProfile);
+    assert_eq!(app.recorded_saves, [Profiles]);
+    assert!(app.profile_name_input.is_empty(), "the save succeeded");
+
+    // Deleting one saves profiles.
+    let mut app = App::for_test();
+    app.profile_name_input = "demo".into();
+    let _ = app.update(Message::SaveProfile);
+    let _ = app.update(Message::DeleteProfile(0));
+    assert_eq!(app.recorded_saves, [Profiles, Profiles]);
+    rust_i18n::set_locale("en");
+}
+
+/// The recording only protects the paths that go through it. A new
+/// `.prefs.save()` or `.profiles.save()` anywhere in the GUI would write the
+/// operator's real file from a test again, and nothing would say so. This
+/// fails first, naming the file and line.
+#[test]
+fn only_the_recording_choke_point_calls_the_real_save() {
+    fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).expect("read src") {
+            let p = e.expect("entry").path();
+            if p.is_dir() {
+                rs_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    rs_files(&src, &mut files);
+    let mut offenders = Vec::new();
+    for f in files {
+        // The choke point itself, and this very file (it names the pattern).
+        let name = f
+            .strip_prefix(&src)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        if name == "app.rs" || name == "app/tests.rs" {
+            continue;
+        }
+        let text = std::fs::read_to_string(&f).expect("read");
+        for (n, line) in text.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or("");
+            if code.contains("prefs.save(") || code.contains("profiles.save(") {
+                offenders.push(format!("{name}:{}: {}", n + 1, line.trim()));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "settings must be written only through App::persist_prefs / persist_profiles, so a \
+         test records the write instead of performing it:\n{}",
+        offenders.join("\n")
+    );
+}

@@ -346,6 +346,6 @@ impl App {
         };
 
         self.profiles.add(profile);
-        let _ = self.profiles.save();
+        let _ = self.persist_profiles();
     }
 }

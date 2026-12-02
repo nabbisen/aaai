@@ -241,7 +241,7 @@ impl App {
             last_used_at: None,
         };
         self.profiles.add(profile);
-        if let Err(e) = self.profiles.save() {
+        if let Err(e) = self.persist_profiles() {
             // RFC 026 — message+hint pattern. The same
             // "couldn't write" hint applies: the user's
             // recourse is the same.
@@ -286,7 +286,7 @@ impl App {
     pub(in crate::app) fn delete_profile(&mut self, idx: usize) {
         if let Some(p) = self.profiles.profiles.get(idx).cloned() {
             self.profiles.remove(&p.name);
-            let _ = self.profiles.save();
+            let _ = self.persist_profiles();
             self.push_toast(
                 ToastIntent::Success,
                 t!("profile.deleted").as_ref(),

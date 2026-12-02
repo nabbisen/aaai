@@ -5,7 +5,7 @@ impl App {
         self.theme = t;
         self.refresh_design_tokens();
         self.prefs.theme = t;
-        self.prefs.save();
+        self.persist_prefs();
     }
 
     /// Recompute the design tokens from the current choice and OS mode.
@@ -143,7 +143,7 @@ impl App {
         // RFC 093 — commit live-preview theme; tokens already applied.
         self.theme = self.prefs.theme;
         self.refresh_design_tokens();
-        self.prefs.save();
+        self.persist_prefs();
         self.settings_open = false;
     }
 
