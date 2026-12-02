@@ -115,3 +115,21 @@ fn ensure_for_write_creates_root() {
 
     assert!(root.is_dir());
 }
+
+// ── RFC 106 Unit B, B0c — the process-wide refusal ──────────────────────────
+
+#[test]
+#[should_panic(expected = "profiles-would-be-here/aaai")]
+fn a_declared_test_process_refuses_the_os_config_directory() {
+    super::refuse_if_declared(true, false, || {
+        Some(PathBuf::from("profiles-would-be-here"))
+    });
+}
+
+#[test]
+fn the_refusal_stays_quiet_when_not_declared_or_when_overridden() {
+    // Not declared: production, and every process that never called the switch.
+    super::refuse_if_declared(false, false, || panic!("must not even look"));
+    // Declared, but pointed at a scratch directory by AAAI_TEST_STATE_DIR.
+    super::refuse_if_declared(true, true, || panic!("must not even look"));
+}

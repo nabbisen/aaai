@@ -53,6 +53,8 @@ pub mod project;
 pub mod report;
 pub mod templates;
 mod user_state;
+#[doc(hidden)]
+pub use user_state::refuse_os_state_for_this_process;
 
 pub use audit::engine::{AuditEngine, AuditOptions};
 pub use audit::result::{AuditResult, AuditStatus, AuditSummary, FileAuditResult};

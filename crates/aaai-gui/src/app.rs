@@ -227,6 +227,11 @@ impl App {
     /// is unchanged. A non-empty `prefs.language` is applied to the process
     /// locale, as before.
     pub(crate) fn with_state(prefs: UserPrefs, profiles: ProfileStore) -> Self {
+        // RFC 106 Unit B, B0c — any test that builds an `App` has declared the
+        // process a test: from here, resolving the operator's real state
+        // directory panics, whatever route reaches it. Production is untouched.
+        #[cfg(test)]
+        aaai::refuse_os_state_for_this_process();
         // RFC 036 — apply the stored language immediately.
         if !prefs.language.is_empty() {
             rust_i18n::set_locale(&prefs.language);
