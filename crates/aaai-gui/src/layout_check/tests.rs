@@ -3,8 +3,10 @@
 
 mod debt;
 mod fonts;
+mod keyboard;
 mod probe;
 mod scenes;
+mod session;
 
 use crate::app::{App, Message};
 use iced::Size;

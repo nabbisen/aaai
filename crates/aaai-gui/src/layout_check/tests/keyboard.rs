@@ -1,0 +1,423 @@
+//! RFC 106 Unit B, B5 — what the keyboard can do, checked on the real widget
+//! tree through [`super::session::Session`].
+//!
+//! Four checks, each over the cells the layout matrix uses (scene × language ×
+//! preset × window), except where a check says why it uses fewer:
+//!
+//! 1. `every_tab_stop_is_big_enough` — B5.1, the measured hit area.
+//! 2. `tab_visits_every_control_once_in_reading_order` — B5.2.
+//! 3. `the_unsaved_changes_dialog_opens_on_stay_here` — B5.3 (and B4).
+//! 4. `pressing_a_control_keeps_focus_on_it` — B5.4.
+//!
+//! **What the Tab checks cannot see.** A message is delivered to `App::update`
+//! directly (`Message::Traverse`), as the keyboard subscription would; the
+//! subscription's own key table is not run. And a control that is *beneath* a
+//! hand-rolled dialog is still a Tab stop here, as it is in the application:
+//! that is B6, recorded below, not fixed.
+
+use super::scenes::{Lang, Scene, THEMES, WINDOWS};
+use super::session::{Control, Session};
+use crate::app::Message;
+use crate::i18n::LOCALE_OWNER;
+use aaai::profile::prefs::Theme;
+use iced::Size;
+use iced::keyboard::{Key, Modifiers, key::Named};
+
+const WINDOW: Size = Size::new(1280.0, 720.0);
+const MIN: f32 = 44.0;
+const TOL: f32 = 0.5;
+
+fn tab() -> Message {
+    Message::Traverse(Key::Named(Named::Tab), Modifiers::empty())
+}
+
+fn enter() -> Key {
+    Key::Named(Named::Enter)
+}
+
+/// A control named by the application (`keeps_focus`, `.id`) has an id that
+/// survives a rebuild; an unnamed one gets a fresh unique id on every build.
+fn is_named(id: &iced::widget::Id) -> bool {
+    format!("{id:?}").contains("Custom")
+}
+
+fn named_like(c: &Control, prefix: &str) -> bool {
+    c.id.as_ref()
+        .is_some_and(|id| is_named(id) && format!("{id:?}").contains(&format!("\"{prefix}")))
+}
+
+/// How many controls the page itself has, beneath a dialog: the number in the
+/// same cell without the dialog. The dialog's own controls come after them
+/// (the dialog is a later layer of the same tree).
+fn page_controls(lang: Lang, theme: Theme, window: Size) -> usize {
+    Session::new(Scene::MainDashboard.build(lang, theme), window)
+        .controls()
+        .len()
+}
+
+fn is_dialog(scene: Scene) -> bool {
+    matches!(
+        scene,
+        Scene::SettingsDialog | Scene::HelpOverlay | Scene::UnsavedChangesDialog
+    )
+}
+
+fn each_cell(mut f: impl FnMut(Scene, Lang, (&'static str, Theme), (&'static str, Size))) {
+    for scene in Scene::ALL {
+        for lang in Lang::ALL {
+            for theme in THEMES {
+                for window in WINDOWS {
+                    f(scene, lang, theme, window);
+                }
+            }
+        }
+    }
+}
+
+// ── B5.1 — the hit area, measured ─────────────────────────────────────────
+
+/// Why a Tab stop below 44 × 44 is allowed today. Each is *named*, each is
+/// recorded elsewhere, and `every_tab_stop_is_big_enough` fails if one stops
+/// occurring, so the entry is deleted when the defect is fixed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Allowed {
+    /// A `text_input`. Its height is padding plus a line of text, and
+    /// `target_size_check`'s `KNOWN_DEBT` already records every one of them
+    /// with its estimate (RFC 115 §S2b, RFC 116). It is a text field, not a
+    /// pointer target a press lands on.
+    TextField,
+    /// The control has no width: its container gave it nothing. RFC 115
+    /// finding A on Opening's recent-project row; `known_debt.txt` lists it
+    /// as `collapsed`, and the keyboard reaches a control no one can see.
+    Collapsed,
+}
+
+fn allowed(c: &Control) -> Option<Allowed> {
+    if c.bounds.width >= MIN - TOL && c.bounds.height >= MIN - TOL {
+        return None;
+    }
+    if c.text_field {
+        return Some(Allowed::TextField);
+    }
+    if c.bounds.width < 4.0 + TOL {
+        return Some(Allowed::Collapsed);
+    }
+    None
+}
+
+#[test]
+fn every_tab_stop_is_big_enough() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut stops = 0usize;
+    let mut seen = std::collections::BTreeMap::<Allowed, usize>::new();
+    let mut failures = Vec::new();
+    each_cell(|scene, lang, (tn, theme), (wn, window)| {
+        let mut s = Session::new(scene.build(lang, theme), window);
+        for c in s.controls() {
+            stops += 1;
+            if c.bounds.width >= MIN - TOL && c.bounds.height >= MIN - TOL {
+                continue;
+            }
+            match allowed(&c) {
+                Some(a) => *seen.entry(a).or_default() += 1,
+                None => failures.push(format!(
+                    "{}/{}/{tn}/{wn}: {:?} is {:.1} x {:.1}",
+                    scene.name(),
+                    lang.code(),
+                    c.label,
+                    c.bounds.width,
+                    c.bounds.height
+                )),
+            }
+        }
+    });
+    rust_i18n::set_locale("en");
+    eprintln!("{stops} Tab stops measured; allowed below 44 x 44: {seen:?}");
+    assert!(
+        failures.is_empty(),
+        "{} Tab stop(s) are below 44 x 44 and are not a named exception:\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+    for a in [Allowed::TextField, Allowed::Collapsed] {
+        assert!(
+            seen.contains_key(&a),
+            "{a:?} no longer occurs: delete it from `Allowed` (the ratchet only shrinks)"
+        );
+    }
+}
+
+// ── B5.2 — Tab, once each, in reading order ───────────────────────────────
+
+/// Two controls are in the same column when their horizontal extents overlap
+/// by at least half of the narrower one.
+fn same_column(a: iced::Rectangle, b: iced::Rectangle) -> bool {
+    let overlap = (a.x + a.width).min(b.x + b.width) - a.x.max(b.x);
+    overlap >= 0.5 * a.width.min(b.width).max(1.0)
+}
+
+/// Tab over `n` stops from a fresh session; the focused control after each.
+fn tab_through(s: &mut Session, n: usize) -> Vec<Control> {
+    (0..n)
+        .map(|_| {
+            s.run_known_task(tab());
+            s.focused().expect("Tab left nothing focused mid-cycle")
+        })
+        .collect()
+}
+
+/// A stop that cannot be seen: none of it is inside any enclosing viewport.
+fn fully_visible(c: &Control) -> bool {
+    c.visible.is_some_and(|v| {
+        (v.width - c.bounds.width).abs() < TOL && (v.height - c.bounds.height).abs() < TOL
+    })
+}
+
+#[test]
+fn tab_visits_every_control_once_in_reading_order() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut failures = Vec::new();
+    let mut off_screen = std::collections::BTreeMap::<&'static str, usize>::new();
+    let mut page_behind_dialog = 0usize;
+    each_cell(|scene, lang, (tn, theme), (wn, window)| {
+        let cell = format!("{}/{}/{tn}/{wn}", scene.name(), lang.code());
+        let mut s = Session::new(scene.build(lang, theme), window);
+        let order = s.controls();
+        let n = order.len();
+        let visited = tab_through(&mut s, n);
+
+        // Once each: the n-th Tab visits the n-th control in tree order. A
+        // control skipped, or visited twice, shifts every later pair.
+        for (i, (want, got)) in order.iter().zip(&visited).enumerate() {
+            let same = (want.bounds.x - got.bounds.x).abs() < TOL
+                && (want.bounds.y - got.bounds.y).abs() < TOL
+                && (want.bounds.width - got.bounds.width).abs() < TOL;
+            if !same {
+                failures.push(format!(
+                    "{cell}: Tab #{i} reached {:?} at {:?}, tree order has {:?} at {:?}",
+                    got.label, got.bounds, want.label, want.bounds
+                ));
+            }
+        }
+        // After the last, focus leaves (snora's rule): nothing is focused.
+        s.run_known_task(tab());
+        if s.focused().is_some() {
+            failures.push(format!("{cell}: Tab after the last stop did not leave"));
+        }
+
+        // Reading order, within the page and within the dialog on top of it.
+        let split = if is_dialog(scene) {
+            let p = page_controls(lang, theme, window).min(n);
+            page_behind_dialog += p;
+            p
+        } else {
+            n
+        };
+        for part in [&visited[..split], &visited[split..]] {
+            let seen: Vec<&Control> = part.iter().filter(|c| fully_visible(c)).collect();
+            for (i, a) in seen.iter().enumerate() {
+                for b in &seen[i + 1..] {
+                    if same_column(a.bounds, b.bounds) && b.bounds.y + TOL < a.bounds.y {
+                        failures.push(format!(
+                            "{cell}: {:?} is visited before {:?}, which is above it in the same column",
+                            a.label, b.label
+                        ));
+                    }
+                }
+            }
+        }
+
+        // Focus on a control the reader cannot see: counted per cell, below.
+        let hidden = visited.iter().filter(|c| !fully_visible(c)).count();
+        let worst = off_screen.entry(scene.name()).or_default();
+        *worst = (*worst).max(hidden);
+    });
+    rust_i18n::set_locale("en");
+    eprintln!("controls beneath a dialog that Tab still reaches (B6): {page_behind_dialog}");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    eprintln!("Tab stops not fully on screen, worst cell per scene: {off_screen:?}");
+    let got: Vec<(&str, usize)> = off_screen.into_iter().filter(|(_, n)| *n > 0).collect();
+    assert_eq!(
+        got, HIDDEN_STOPS,
+        "the number of Tab stops that sit outside their scrollable's viewport changed: \
+         if it went down, lower `HIDDEN_STOPS`; if it went up, a new control lands \
+         out of sight and that is a new finding"
+    );
+}
+
+/// RECORDED, NOT FIXED (review request 099): **Tab moves focus to a control
+/// that is scrolled out of its scrollable's viewport, and nothing scrolls it
+/// into view** — file-tree rows, and what sits below the fold of the
+/// inspector. The worst cell per scene; the scenes not listed have none. It may
+/// only shrink.
+const HIDDEN_STOPS: &[(&str, usize)] = &[
+    ("help-overlay", 4),
+    ("main-dashboard", 4),
+    ("main-linematch-selected", 13),
+    ("main-pending-selected", 9),
+    ("opening-recent-long-path", 2),
+    ("settings-dialog", 9),
+    ("unsaved-changes-dialog", 4),
+];
+
+/// RECORDED, NOT FIXED (reported in review request 099). Tab moves focus to a
+/// file-tree row that is scrolled out of the tree's viewport, and nothing
+/// scrolls it into view. This test says so; it fails when that stops being
+/// true, so the exception in the check above goes with it.
+#[test]
+fn tab_can_focus_a_file_tree_row_the_reader_cannot_see() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = Session::new(
+        Scene::MainPendingSelected.build(Lang::En, Theme::Light),
+        Size::new(800.0, 550.0),
+    );
+    let n = s.controls().len();
+    let hidden = tab_through(&mut s, n)
+        .into_iter()
+        .filter(|c| !fully_visible(c) && (named_like(c, "entry:") || named_like(c, "node:")))
+        .count();
+    rust_i18n::set_locale("en");
+    assert!(
+        hidden > 0,
+        "Tab no longer lands on hidden tree rows: delete this test and the \
+         `entry:` / `node:` exception in `tab_visits_every_control_once_in_reading_order`"
+    );
+}
+
+// ── B5.3 — the dialog opens on its safe choice (B4) ───────────────────────
+
+#[test]
+fn the_unsaved_changes_dialog_opens_on_stay_here() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    for lang in Lang::ALL {
+        let mut app = Scene::MainDashboard.build(lang, Theme::Light);
+        app.dirty = true;
+        let mut s = Session::new(app, WINDOW);
+        assert!(
+            s.focused().is_none(),
+            "nothing should be focused before the dialog opens"
+        );
+        s.run_known_task(Message::BackToOpening);
+        assert!(
+            s.app.nav_guard_open,
+            "{}: the dialog did not open",
+            lang.code()
+        );
+        let f = s
+            .focused()
+            .unwrap_or_else(|| panic!("{}: the dialog opened with nothing focused", lang.code()));
+        assert!(
+            named_like(&f, crate::views::nav_guard::KEEP_REVIEWING_ID),
+            "{}: focus is on {:?}, not on Stay here",
+            lang.code(),
+            f.label
+        );
+        // …and it is the safe one: pressing Enter keeps the user here.
+        let msgs = s.tap(enter());
+        assert!(
+            matches!(msgs.as_slice(), [Message::NavGuardCancel]),
+            "{}: Enter on the dialog's first focus did {msgs:?}",
+            lang.code()
+        );
+    }
+    rust_i18n::set_locale("en");
+}
+
+// ── B5.4 — pressing a control does not lose focus ─────────────────────────
+
+/// Why pressing a control may end with it no longer focused. Keyed by the
+/// message the press publishes; **each reason is the whole justification**, and
+/// "it currently loses focus" is not one.
+fn focus_may_move(message: &str) -> Option<&'static str> {
+    let name = message.split(['(', ' ', '{']).next().unwrap_or(message);
+    Some(match name {
+        // Navigates: the screen it was on is gone.
+        "BackToOpening" => "leaves the Main screen for Opening",
+        "LoadProfile" => "leaves Opening for Main",
+        // Opens or closes a dialog; where focus goes is B4's, on purpose.
+        "OpenSettings" => "opens the Settings dialog",
+        "ToggleHelp" => "opens or closes the help overlay",
+        "CloseHelp" | "CloseSettings" | "SaveSettings" => "closes the dialog it is in",
+        "NavGuardCancel" | "NavGuardDiscardAndLeave" | "NavGuardSaveAndLeave" => {
+            "closes the dialog it is in"
+        }
+        // Removes itself.
+        "DismissCoach" => "removes itself",
+        "DeleteProfile" => "removes its own row",
+        "SettingsIgnoreDirRemove" | "RemoveLineRule" => "removes its own row",
+        // Replaced by what it opens, in place.
+        "EditRule" => "the rule's row is replaced by its editor",
+        // Moves on by design: it is "Save and continue".
+        "ApproveAndSave" => "selects the next entry, so its own row is gone",
+        _ => return None,
+    })
+}
+
+/// Did focus stay on `before`? A named control is found again by its id; an
+/// unnamed one has a fresh id on every build, so it is found by its text.
+fn still_focused(before: &Control, after: Option<&Control>) -> bool {
+    let Some(after) = after else { return false };
+    match (&before.id, &after.id) {
+        (Some(b), Some(a)) if is_named(b) => b == a,
+        _ => after.label == before.label,
+    }
+}
+
+#[test]
+fn pressing_a_control_keeps_focus_on_it() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut failures = Vec::new();
+    let mut moved = std::collections::BTreeMap::<&'static str, usize>::new();
+    let mut pressed = 0usize;
+    for scene in Scene::ALL {
+        for lang in Lang::ALL {
+            for (wn, window) in WINDOWS {
+                let theme = Theme::Light;
+                // A dialog's page-behind controls are the Main scenes' own.
+                let skip = if is_dialog(scene) {
+                    page_controls(lang, theme, window)
+                } else {
+                    0
+                };
+                let n = Session::new(scene.build(lang, theme), window)
+                    .controls()
+                    .len();
+                for i in skip..n {
+                    let mut s = Session::new(scene.build(lang, theme), window);
+                    for _ in 0..=i {
+                        s.run_known_task(tab());
+                    }
+                    let Some(before) = s.focused() else {
+                        failures.push(format!("{}: Tab #{i} focused nothing", scene.name()));
+                        continue;
+                    };
+                    let msgs = s.tap(enter());
+                    let names: Vec<String> = msgs.iter().map(|m| format!("{m:?}")).collect();
+                    s.deliver(msgs);
+                    pressed += 1;
+                    if still_focused(&before, s.focused().as_ref()) {
+                        continue;
+                    }
+                    match names.iter().find_map(|m| focus_may_move(m)) {
+                        Some(reason) => *moved.entry(reason).or_default() += 1,
+                        None => failures.push(format!(
+                            "{}/{}/{wn}: Enter on {:?} ({names:?}) left focus on {:?}",
+                            scene.name(),
+                            lang.code(),
+                            before.label,
+                            s.focused().map(|c| c.label)
+                        )),
+                    }
+                }
+            }
+        }
+    }
+    rust_i18n::set_locale("en");
+    eprintln!("{pressed} presses; focus legitimately moved: {moved:?}");
+    assert!(
+        failures.is_empty(),
+        "{} control(s) lost focus when pressed, and are not a named exception:\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}

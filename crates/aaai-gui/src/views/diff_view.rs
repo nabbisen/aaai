@@ -100,11 +100,13 @@ fn build_tab_bar(
                 ..Default::default()
             }),
         )
-        .on_press_maybe(if active {
-            None
-        } else {
-            Some(Message::SetDiffViewMode(target))
-        })
+        // Always pressable, the active tab included: a control with no press
+        // is not a Tab stop, so pressing a tab used to take the keyboard's
+        // place away (RFC 106 Unit B, B5.4). Pressing the active one sets the
+        // mode it already has.
+        .on_press(Message::SetDiffViewMode(target))
+        // Switching the view rebuilds the diff below the tabs.
+        .keeps_focus(format!("diff-mode:{target:?}"))
         .style({
             let t = tokens.clone();
             move |_th, s| crate::style::btn_ghost(&t, s)

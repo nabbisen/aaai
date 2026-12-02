@@ -644,6 +644,10 @@ fn build_file_row<'a>(
             .style(bg),
     )
     .on_press(Message::SelectEntry(idx))
+    // Selecting an entry rebuilds the panes beside the tree; the row keeps
+    // its focus, named by the entry and not by its position (RFC 106 Unit B,
+    // B5.4 found this).
+    .keeps_focus(format!("entry:{}", far.diff.path))
     .width(Length::Fill)
     .padding(0)
     .style({

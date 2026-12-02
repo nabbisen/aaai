@@ -810,6 +810,8 @@ fn build_strategy_form<'a>(
                         .line_height(tokens.typography.label.line_height),
                 )
                 .on_press(Message::AddLineRule)
+                // It adds a rule above itself, and opens it for editing (B5.4).
+                .keeps_focus("inspector-add-rule")
                 .padding(Padding::from([tokens.spacing.xs, tokens.spacing.sm])),
             );
             col.into()

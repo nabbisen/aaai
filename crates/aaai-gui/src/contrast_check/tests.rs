@@ -183,3 +183,106 @@ fn every_text_on_surface_pair_meets_its_preset_threshold() {
         failures.join("\n")
     );
 }
+
+// ── RFC 106 Unit B, B5.5 — the focus ring (WCAG 2.2 SC 1.4.11, 3:1) ─────────
+//
+// The ring is the only thing that shows where the keyboard is, so it is held
+// to the non-text threshold, 3:1, against whatever it is drawn next to. snora
+// guarantees that against `background`, `surface` and `surface_raised` from
+// 0.63. These tests read the tokens the application *builds* (`tokens_for`),
+// not the presets, so they fail if we ever override a token; and they add the
+// one case snora cannot cover: a control on a fill of our own.
+
+use aaai::profile::prefs::Theme as AppTheme;
+use snora::design::contrast::composite_over;
+
+/// SC 1.4.11, non-text contrast.
+const RING_MIN: f32 = 3.0;
+
+fn app_presets() -> [(&'static str, Tokens); 4] {
+    let tokens = |t: AppTheme| crate::design_tokens::tokens_for(&t, iced::theme::Mode::Light);
+    [
+        ("light", tokens(AppTheme::Light)),
+        ("dark", tokens(AppTheme::Dark)),
+        ("high_contrast_light", tokens(AppTheme::HighContrastLight)),
+        ("high_contrast_dark", tokens(AppTheme::HighContrastDark)),
+    ]
+}
+
+/// The fills of our own that sit under or beside a control (a tint of one
+/// colour role at a fixed alpha), each with the call site that draws it.
+/// Composited over a neutral surface before it is measured. A fill snora draws
+/// (`design::button` variants) is snora's to guarantee and is not listed.
+fn own_fills(t: &Tokens) -> [(&'static str, Color, f32); 4] {
+    [
+        // views/main_view.rs: the active filter chip (container behind it)
+        // and the selected file row (inside it).
+        (
+            "accent tint 0.18 (active chip, selected row)",
+            t.palette.accent,
+            0.18,
+        ),
+        // views/main_view.rs: the first-run coach box the "Got it" control sits in.
+        ("accent tint 0.10 (coach box)", t.palette.accent, 0.10),
+        // views/inspector.rs: a LineMatch rule block, inside its control.
+        ("danger tint 0.10 (removed rule)", t.palette.danger, 0.10),
+        ("success tint 0.10 (added rule)", t.palette.success, 0.10),
+    ]
+}
+
+#[test]
+fn the_focus_ring_is_visible_against_every_surface_in_every_preset() {
+    let mut failures = Vec::new();
+    for (name, t) in app_presets() {
+        for (bg_name, bg) in background_roles(&t) {
+            for (ring_name, ring) in [
+                ("focus.ring_color", t.focus.ring_color),
+                ("palette.focus", t.palette.focus),
+            ] {
+                let ratio = contrast_ratio(ring, bg);
+                if ratio < RING_MIN {
+                    failures.push(format!(
+                        "{name}: {ring_name} on {bg_name} is {ratio:.2}:1, need >= {RING_MIN}:1"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "focus ring failures:\n{}",
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn the_focus_ring_is_visible_against_every_fill_of_our_own() {
+    let mut failures = Vec::new();
+    for (name, t) in app_presets() {
+        for (fill_name, role, alpha) in own_fills(&t) {
+            for (bg_name, bg) in background_roles(&t) {
+                let fill = composite_over(Color { a: alpha, ..role }, bg);
+                let ratio = contrast_ratio(t.focus.ring_color, fill);
+                if ratio < RING_MIN {
+                    failures.push(format!(
+                        "{name}: the ring on {fill_name} over {bg_name} is {ratio:.2}:1, need >= {RING_MIN}:1"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "focus ring failures:\n{}",
+        failures.join("\n")
+    );
+}
+
+/// The two tests above must be able to fail. A ring the colour of the surface
+/// it is on is exactly what an overridden token would give.
+#[test]
+fn the_ring_check_rejects_a_ring_that_matches_its_surface() {
+    let t = Tokens::light();
+    assert!(contrast_ratio(t.palette.surface, t.palette.surface) < RING_MIN);
+    assert!(contrast_ratio(t.focus.ring_color, t.palette.surface) >= RING_MIN);
+}

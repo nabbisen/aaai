@@ -1,0 +1,243 @@
+//! A small runtime for the keyboard checks (RFC 106 Unit B, B5).
+//!
+//! `iced_test::Simulator` can send events and read the tree, but it cannot run
+//! a widget **operation**, and Tab is one: iced binds no Tab, so the
+//! application answers the key with `snora::keyboard::traverse`, whose result
+//! is a `Task` holding a focus operation. The real runtime builds the
+//! interface, sends events, collects the messages, calls `update`, runs the
+//! operations the tasks carry on the next interface, and keeps the widgets'
+//! state between frames in a cache. This does exactly that, on the same
+//! headless renderer, and nothing else.
+//!
+//! **What it deliberately does not do:** run a task that is not a widget
+//! operation. A `Task::perform` may open a file dialog or start an audit;
+//! `run_known_task` is for the few tasks a test names (Tab, the dialog's
+//! focus), and every other task a message returns is dropped unpolled.
+
+use crate::app::{App, Message};
+use iced::{Rectangle, Size, widget::Id};
+use iced_test::core::renderer::Headless as _;
+use iced_test::{
+    core::{Event, Font, Settings, clipboard, mouse, widget, window},
+    renderer::Renderer,
+    runtime::{UserInterface, task, user_interface::Cache},
+    selector::Candidate,
+    simulator,
+};
+use std::sync::{Arc, Mutex};
+
+/// One thing the keyboard can reach, as the tree reports it.
+#[derive(Debug, Clone)]
+pub(super) struct Control {
+    /// The widget id, when the control was given one by name (an unnamed
+    /// control gets a fresh unique id on every build, which names nothing).
+    pub id: Option<Id>,
+    pub bounds: Rectangle,
+    /// `bounds` cut to every enclosing scrollable's viewport; `None` when none
+    /// of it can be seen.
+    pub visible: Option<Rectangle>,
+    pub focused: bool,
+    /// A `text_input`: it takes keys as text, and is not a snora control.
+    pub text_field: bool,
+    /// The text inside it, in tree order, joined by a space.
+    pub label: String,
+}
+
+pub(super) struct Session {
+    pub app: App,
+    cache: Cache,
+    renderer: Renderer,
+    size: Size,
+}
+
+impl Session {
+    pub(super) fn new(app: App, size: Size) -> Self {
+        super::fonts::install_bundled_only();
+        let backend = std::env::var("ICED_TEST_BACKEND").ok();
+        let renderer = iced_test::futures::futures::executor::block_on(Renderer::new(
+            Font::with_name("Fira Sans"),
+            Settings::default().default_text_size,
+            backend.as_deref(),
+        ))
+        .expect("create the headless renderer");
+        let mut s = Session {
+            app,
+            cache: Cache::default(),
+            renderer,
+            size,
+        };
+        s.settle();
+        s
+    }
+
+    /// Build the interface from the app's current state, run `f` on it, and
+    /// keep the widgets' state for the next build.
+    fn with_ui<R>(
+        &mut self,
+        f: impl FnOnce(&mut UserInterface<'_, Message, iced::Theme, Renderer>, &mut Renderer) -> R,
+    ) -> R {
+        let cache = std::mem::take(&mut self.cache);
+        let mut ui = UserInterface::build(self.app.view(), self.size, cache, &mut self.renderer);
+        let out = f(&mut ui, &mut self.renderer);
+        self.cache = ui.into_cache();
+        out
+    }
+
+    /// Send one redraw, as the runtime does after every update, so widgets
+    /// that settle on a frame (focus after a rebuild) have done so.
+    pub(super) fn settle(&mut self) {
+        let mut sink = Vec::new();
+        self.with_ui(|ui, r| {
+            let _ = ui.update(
+                &[Event::Window(window::Event::RedrawRequested(
+                    std::time::Instant::now(),
+                ))],
+                mouse::Cursor::Unavailable,
+                r,
+                &mut clipboard::Null,
+                &mut sink,
+            );
+        });
+        // A redraw publishes nothing the checks care about.
+    }
+
+    /// Press and release `key` into the interface; return what it published.
+    pub(super) fn tap(&mut self, key: iced::keyboard::Key) -> Vec<Message> {
+        let events: Vec<Event> = simulator::tap_key(key, None).collect();
+        let mut messages = Vec::new();
+        self.with_ui(|ui, r| {
+            let _ = ui.update(
+                &events,
+                mouse::Cursor::Unavailable,
+                r,
+                &mut clipboard::Null,
+                &mut messages,
+            );
+        });
+        messages
+    }
+
+    /// Give the app its messages, one by one, **dropping every task they
+    /// return unpolled**, then let the interface settle on the new state.
+    pub(super) fn deliver(&mut self, messages: Vec<Message>) {
+        for m in messages {
+            drop(self.app.update(m));
+        }
+        self.settle();
+    }
+
+    /// Give the app one message and run the **widget operations** its task
+    /// carries. Only for a message whose task is known to be only that (Tab, a
+    /// dialog's focus): anything else may be a real side effect.
+    pub(super) fn run_known_task(&mut self, message: Message) {
+        use iced_test::futures::futures::StreamExt;
+        let task = self.app.update(message);
+        let Some(mut stream) = task::into_stream(task) else {
+            self.settle();
+            return;
+        };
+        while let Some(action) = iced_test::futures::futures::executor::block_on(stream.next()) {
+            match action {
+                iced_test::runtime::Action::Widget(mut op) => {
+                    // A focus move is two passes (find where focus is, then
+                    // move it): the first pass hands back the second as a
+                    // chain, which the real runtime runs in a loop.
+                    loop {
+                        self.with_ui(|ui, r| ui.operate(r, &mut *op));
+                        match op.finish() {
+                            widget::operation::Outcome::Chain(next) => op = next,
+                            _ => break,
+                        }
+                    }
+                }
+                other => {
+                    panic!("a task a test runs may only carry widget operations, got {other:?}")
+                }
+            }
+        }
+        self.settle();
+    }
+
+    /// Every focus target and its bounds, in tree order (which is Tab order).
+    pub(super) fn controls(&mut self) -> Vec<Control> {
+        struct Rec {
+            texts: Arc<Mutex<Vec<(Rectangle, String)>>>,
+            controls: Arc<Mutex<Vec<Control>>>,
+            inputs: Arc<Mutex<Vec<Rectangle>>>,
+        }
+        impl iced_test::Selector for Rec {
+            type Output = ();
+            fn select(&mut self, c: Candidate<'_>) -> Option<()> {
+                match c {
+                    Candidate::Text {
+                        bounds, content, ..
+                    } => self
+                        .texts
+                        .lock()
+                        .unwrap()
+                        .push((bounds, content.to_string())),
+                    Candidate::Focusable {
+                        id,
+                        bounds,
+                        visible_bounds,
+                        state,
+                    } => self.controls.lock().unwrap().push(Control {
+                        id: id.cloned(),
+                        bounds,
+                        visible: visible_bounds,
+                        focused: state.is_focused(),
+                        text_field: false,
+                        label: String::new(),
+                    }),
+                    Candidate::TextInput { bounds, .. } => self.inputs.lock().unwrap().push(bounds),
+                    _ => {}
+                }
+                None
+            }
+            fn description(&self) -> String {
+                "every text and focus target".into()
+            }
+        }
+        let texts: Arc<Mutex<Vec<(Rectangle, String)>>> = Arc::default();
+        let controls: Arc<Mutex<Vec<Control>>> = Arc::default();
+        let inputs: Arc<Mutex<Vec<Rectangle>>> = Arc::default();
+        {
+            let rec = Rec {
+                texts: texts.clone(),
+                controls: controls.clone(),
+                inputs: inputs.clone(),
+            };
+            let mut op = <Rec as iced_test::Selector>::find(rec);
+            self.with_ui(|ui, r| ui.operate(r, &mut widget::operation::black_box(&mut op)));
+        }
+        let texts = texts.lock().unwrap().clone();
+        let mut out = controls.lock().unwrap().clone();
+        let inputs = inputs.lock().unwrap().clone();
+        for c in &mut out {
+            c.text_field = inputs.iter().any(|b| {
+                (b.x - c.bounds.x).abs() < 0.5
+                    && (b.y - c.bounds.y).abs() < 0.5
+                    && (b.width - c.bounds.width).abs() < 0.5
+            });
+            c.label = texts
+                .iter()
+                .filter(|(b, _)| {
+                    b.x >= c.bounds.x - 0.5
+                        && b.y >= c.bounds.y - 0.5
+                        && b.x + b.width <= c.bounds.x + c.bounds.width + 0.5
+                        && b.y + b.height <= c.bounds.y + c.bounds.height + 0.5
+                })
+                .map(|(_, t)| t.as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+        }
+        out
+    }
+
+    /// The one control that has focus, if any.
+    pub(super) fn focused(&mut self) -> Option<Control> {
+        let mut f: Vec<Control> = self.controls().into_iter().filter(|c| c.focused).collect();
+        assert!(f.len() <= 1, "two controls report focus: {f:?}");
+        f.pop()
+    }
+}
