@@ -6,6 +6,29 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### The whole GUI can be driven from the keyboard
+
+Every button, file-tree row, filter chip, tab and drop-down is now a keyboard
+stop with a visible focus ring. **Tab** and **Shift+Tab** move between
+controls; **Enter** or **Space** presses the one that has focus. Five of the six
+drop-downs (theme, language, and the inspector's template, line action and
+regex target) open from the keyboard; the strategy drop-down is the exception
+for now and still needs the mouse.
+
+Two shortcuts changed. Cycling between the file list and the inspector moved
+from **Tab** to **F6** / **Shift+F6**, the usual desktop key for it. A bare
+**Enter** no longer jumps to the reason field: it presses whichever control has
+focus, so **Ctrl+Enter** is still how to approve and save from the reason field.
+
+The unsaved-changes dialog now opens with **Stay here** focused, so pressing
+Enter without looking keeps you reviewing instead of discarding. Every control
+is at least 44 px high, which makes each row of the file list taller.
+
+Known gaps, recorded for the next step: Tab can still reach the page behind a
+dialog, and Tab can land on a row that is scrolled out of view without scrolling
+to it.
+(RFC 106)
+
 ### Button labels stay readable when hovered or pressed
 
 The GUI now builds against snora 0.65. It raises the contrast of button labels

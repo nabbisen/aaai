@@ -301,8 +301,9 @@ overlay at any time on the Main screen.
 | `Ctrl+Enter` | Approve and save the current entry |
 | `Ctrl+E` | Export report (opens save-file dialog) |
 | `↑` / `↓` | Move selection in the file tree |
-| `Tab` / `Shift+Tab` | Cycle pane focus |
-| `Enter` | Move focus to the Reason field |
+| `Tab` / `Shift+Tab` | Move to the next / previous control |
+| `F6` / `Shift+F6` | Cycle pane focus |
+| `Enter` / `Space` | Press the focused control |
 | `/` | Focus the search bar |
 | `?` | Show / hide the keyboard shortcuts overlay |
 | `Escape` | Close any open overlay, or deselect the current entry |

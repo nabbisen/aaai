@@ -141,8 +141,9 @@ These are RFC-documented and stable in v1.x:
 | Ctrl+Enter | Approve and save current entry |
 | Ctrl+E | Export report (opens save-file dialog; format from extension) |
 | Arrow up / down | Move selection in the file tree |
-| Tab / Shift+Tab | Cycle pane focus |
-| Enter | Focus the inspector's reason field |
+| Tab / Shift+Tab | Move to the next / previous control |
+| F6 / Shift+F6 | Cycle pane focus |
+| Enter / Space | Press the focused control |
 | / | Focus the search bar |
 | ? | Toggle keyboard shortcuts overlay |
 | Escape | Close open overlay, or deselect the current entry |
