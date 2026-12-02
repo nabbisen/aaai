@@ -10,7 +10,20 @@ mod save;
 
 impl App {
     pub(crate) fn update(&mut self, msg: Message) -> Task<Message> {
+        // A dropdown closes when something is chosen in it, and when the screen
+        // under it changes. (Outside `snora::render` a select has no
+        // click-outside, so the app closes it for the cases that matter.)
+        if closes_a_select(&msg) {
+            self.open_select = None;
+        }
         match msg {
+            Message::SelectOpenChanged(id, open) => {
+                if open {
+                    self.open_select = Some(id);
+                } else if self.open_select == Some(id) {
+                    self.open_select = None;
+                }
+            }
             // ── Opening ───────────────────────────────────────────────
             Message::BeforePathChanged(s) => self.before_path_changed(s),
             Message::AfterPathChanged(s) => self.after_path_changed(s),
@@ -199,4 +212,21 @@ impl App {
         }
         Task::none()
     }
+}
+
+/// The messages after which no dropdown can still be open.
+fn closes_a_select(msg: &Message) -> bool {
+    matches!(
+        msg,
+        Message::SettingsLanguageChanged(_)
+            | Message::SettingsThemeChanged(_)
+            | Message::StrategySelected(_)
+            | Message::ApplyTemplate(_)
+            | Message::LineRuleActionChanged(..)
+            | Message::RegexTargetChanged(_)
+            | Message::OpenSettings
+            | Message::CloseSettings
+            | Message::SaveSettings
+            | Message::SelectEntry(_)
+    )
 }

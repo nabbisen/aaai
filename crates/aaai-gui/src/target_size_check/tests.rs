@@ -482,22 +482,17 @@ const REGISTRY: &[Entry] = &[
 const KNOWN_DEBT: &[(&str, f32)] = &[
     ("views/inspector.rs::build_strategy_form#1", 36.8),
     ("views/inspector.rs::build_strategy_form#10", 36.8),
-    ("views/inspector.rs::build_strategy_form#2", 28.8),
     ("views/inspector.rs::build_strategy_form#3", 36.8),
     ("views/inspector.rs::build_strategy_form#8", 36.8),
-    ("views/inspector.rs::build_strategy_form#9", 28.8),
     ("views/inspector.rs::view#10", 36.8),
     ("views/inspector.rs::view#3", 34.9),
     ("views/inspector.rs::view#5", 36.8),
     ("views/inspector.rs::view#6", 36.8),
     ("views/inspector.rs::view#7", 36.8),
     ("views/inspector.rs::view#8", 36.8),
-    ("views/inspector.rs::view#9", 22.3),
     ("views/main_view.rs::build_search_bar#1", 26.9),
     ("views/opening.rs::file_picker_row#1", 34.9),
-    ("views/settings_dialog.rs::dialog#1", 24.9),
     ("views/settings_dialog.rs::dialog#2", 26.9),
-    ("views/settings_dialog.rs::dialog#7", 30.8),
 ];
 
 /// Controls that are interactive and ours to the user, but built by a

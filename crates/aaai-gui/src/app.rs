@@ -33,7 +33,7 @@ use rust_i18n::t;
 mod state;
 pub use state::{
     DiffViewMode, FieldError, FilterMode, FocusTarget, InspectorState, InspectorValidation,
-    OpeningValidation, PaneKind, Screen,
+    OpeningValidation, PaneKind, Screen, SelectId,
 };
 
 // ── App state ─────────────────────────────────────────────────────────────
@@ -167,6 +167,10 @@ pub struct App {
     // Phase 6: undo stack (stores path of last upserted entry)
     pub undo_stack: Vec<String>,
 
+    /// RFC 106 Unit B, B2 — the dropdown that is open, if any. A select is
+    /// open when the application says so.
+    pub open_select: Option<SelectId>,
+
     /// RFC 106 Unit B, B0b — every settings write a test caused, in order. See
     /// [`App::persist_prefs`].
     #[cfg(test)]
@@ -275,6 +279,7 @@ impl App {
             search_query: String::new(),
             collapsed_dirs: std::collections::HashSet::new(),
             undo_stack: Vec::new(),
+            open_select: None,
             panes: {
                 let (tree, _) = pane_grid::State::new(PaneKind::FileTree);
                 // We'll rebuild panes in rerun_audit/DiffReady; use placeholder here.

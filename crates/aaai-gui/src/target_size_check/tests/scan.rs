@@ -237,10 +237,13 @@ fn prefix_is(mk: &[char], at: usize, prefix: &str) -> bool {
     at >= want.len() && mk[at - want.len()..at] == want[..]
 }
 
-const CONSTRUCTORS: [(&str, Kind); 6] = [
+const CONSTRUCTORS: [(&str, Kind); 7] = [
     ("button", Kind::Button),
-    // Only `snora::design::control(..)`; any other `control(` is not ours.
+    // Only `snora::design::control(..)` and `snora::design::select(..)`; any
+    // other `control(` or `select(` is not ours. Both floor their target at
+    // `Tokens::targets.min`.
     ("control", Kind::Button),
+    ("select", Kind::PickList),
     ("text_input", Kind::TextInput),
     ("text_editor", Kind::TextEditor),
     ("pick_list", Kind::PickList),
@@ -295,8 +298,9 @@ pub(super) fn scan_source(rel_path: &str, text: &str) -> Vec<Site> {
                     let prev: String = mk[i.saturating_sub(4)..i].iter().collect();
                     let is_method = i > 0 && mk[i - 1] == '.';
                     let is_item = prev.trim_end().ends_with("fn");
-                    let designed = name == "control" && prefix_is(&mk, i, "design::");
-                    if name == "control" && !designed {
+                    let snora_widget = matches!(name, "control" | "select");
+                    let designed = snora_widget && prefix_is(&mk, i, "design::");
+                    if snora_widget && !designed {
                         continue;
                     }
                     if j < n

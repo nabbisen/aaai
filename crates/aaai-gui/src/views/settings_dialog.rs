@@ -9,8 +9,9 @@ use iced::{
 };
 use rust_i18n::t;
 
-use crate::app::Message;
+use crate::app::{Message, SelectId};
 use aaai::profile::prefs::UserPrefs;
+use snora::LayoutDirection;
 
 /// Build the settings dialog box (without the backdrop overlay).
 ///
@@ -20,6 +21,7 @@ pub fn view<'a>(
     draft: &'a UserPrefs,
     locale: &'a str,
     tokens: &'a snora::design::Tokens,
+    open_select: Option<SelectId>,
 ) -> Element<'a, Message> {
     // The dialog is as tall as its content, up to the window: past that the
     // sections scroll and the title and the Save / Cancel row stay put. Every
@@ -27,7 +29,14 @@ pub fn view<'a>(
     // and at 800 x 550 a fixed column starved the last row — Save and Cancel —
     // of any room at all (RFC 106 Unit B, B1).
     iced::widget::responsive(move |window| {
-        iced::widget::center(dialog(draft, locale, tokens, scroll_budget(window, tokens))).into()
+        iced::widget::center(dialog(
+            draft,
+            locale,
+            tokens,
+            open_select,
+            scroll_budget(window, tokens),
+        ))
+        .into()
     })
     .into()
 }
@@ -51,6 +60,7 @@ fn dialog<'a>(
     draft: &'a UserPrefs,
     locale: &'a str,
     tokens: &'a snora::design::Tokens,
+    open_select: Option<SelectId>,
     scroll_max: f32,
 ) -> Element<'a, Message> {
     // ── Title ─────────────────────────────────────────────────────────
@@ -69,7 +79,7 @@ fn dialog<'a>(
 
     // Use the existing SUPPORTED_LOCALES from i18n module.
     // Language picker: labels are the own-language names ("English", "日本語").
-    let labels: Vec<&str> = crate::i18n::SUPPORTED_LOCALES
+    let labels: Vec<&'static str> = crate::i18n::SUPPORTED_LOCALES
         .iter()
         .map(|(_, label)| *label)
         .collect();
@@ -80,22 +90,28 @@ fn dialog<'a>(
     } else {
         locale
     };
-    let active_label = crate::i18n::SUPPORTED_LOCALES
+    let active_label: &'static str = crate::i18n::SUPPORTED_LOCALES
         .iter()
         .find(|(c, _)| *c == active_code)
         .map(|(_, l)| *l)
         .unwrap_or("English");
 
-    let lang_pick = iced::widget::pick_list(labels, Some(active_label), |label: &str| {
-        let code = crate::i18n::SUPPORTED_LOCALES
-            .iter()
-            .find(|(_, l)| *l == label)
-            .map(|(c, _)| c.to_string())
-            .unwrap_or_default();
-        Message::SettingsLanguageChanged(code)
-    })
-    .text_size(13)
-    .padding(Padding::from([tokens.spacing.xs, tokens.spacing.sm]));
+    let lang_pick = snora::design::select(
+        tokens,
+        labels,
+        Some(&active_label),
+        |label: &'static str| {
+            let code = crate::i18n::SUPPORTED_LOCALES
+                .iter()
+                .find(|(_, l)| *l == label)
+                .map(|(c, _)| c.to_string())
+                .unwrap_or_default();
+            Message::SettingsLanguageChanged(code)
+        },
+        LayoutDirection::Ltr,
+    )
+    .opened(open_select == Some(SelectId::SettingsLanguage))
+    .on_open_change(|open| Message::SelectOpenChanged(SelectId::SettingsLanguage, open));
 
     let language_section = column![lang_label, lang_pick,].spacing(tokens.spacing.sm);
 
@@ -235,9 +251,10 @@ fn dialog<'a>(
         t!(key).to_string()
     };
 
-    let theme_pick = iced::widget::pick_list(
+    let theme_pick = snora::design::select(
+        tokens,
         theme_labels.clone(),
-        Some(active_theme_label),
+        Some(&active_theme_label),
         move |selected: String| {
             // Map selected label back to Theme variant
             let matched = theme_options
@@ -248,8 +265,10 @@ fn dialog<'a>(
                 .unwrap_or(aaai::profile::prefs::Theme::Light);
             Message::SettingsThemeChanged(matched)
         },
+        LayoutDirection::Ltr,
     )
-    .width(Length::Fill);
+    .opened(open_select == Some(SelectId::SettingsTheme))
+    .on_open_change(|open| Message::SelectOpenChanged(SelectId::SettingsTheme, open));
 
     let theme_section = column![theme_label, theme_pick].spacing(tokens.spacing.sm);
 

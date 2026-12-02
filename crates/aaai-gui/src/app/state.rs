@@ -21,6 +21,19 @@ pub enum DiffViewMode {
     ChangedOnly, // 変更のみ
 }
 
+// ── Selects (RFC 106 Unit B, B2) ──────────────────────────────────────────
+
+/// The application's dropdown pickers. `snora::design::select` is open when
+/// the application says so, so the app holds which one is open: at most one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectId {
+    SettingsLanguage,
+    SettingsTheme,
+    InspectorTemplate,
+    InspectorLineAction,
+    InspectorRegexTarget,
+}
+
 // ── Keyboard focus (RFC 005) ──────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

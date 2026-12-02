@@ -47,6 +47,7 @@ impl App {
                 &self.settings_draft,
                 &self.locale,
                 &self.design_tokens,
+                self.open_select,
             ));
 
             stack![base, backdrop, dialog].into()

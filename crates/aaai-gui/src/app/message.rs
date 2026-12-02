@@ -8,7 +8,7 @@ use aaai::{
 
 use crate::util::StrategyKind;
 
-use super::{DiffViewMode, FilterMode};
+use super::{DiffViewMode, FilterMode, SelectId};
 
 // Silences "never constructed" for 12 variants that update() handles but no view
 // or subscription builds today (listed in the RFC 114 review request). Whether
@@ -22,6 +22,10 @@ pub enum Message {
     AfterPathChanged(String),
     DefinitionPathChanged(String),
     StartAudit,
+
+    /// RFC 106 Unit B, B2 — a select's trigger, Enter, Space, ↓ or Escape asked
+    /// for it to open (`true`) or close (`false`).
+    SelectOpenChanged(SelectId, bool),
 
     // File tree
     SelectEntry(usize),

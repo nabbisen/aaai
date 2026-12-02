@@ -296,3 +296,45 @@ fn only_the_recording_choke_point_calls_the_real_save() {
         offenders.join("\n")
     );
 }
+
+// ── RFC 106 Unit B, B2 — selects are open when the app says so ─────────────
+
+#[test]
+fn a_select_opens_and_closes_when_asked_and_only_one_is_open() {
+    use super::SelectId::{InspectorTemplate, SettingsLanguage, SettingsTheme};
+    let mut app = App::for_test();
+    let _ = app.update(Message::SelectOpenChanged(SettingsTheme, true));
+    assert_eq!(app.open_select, Some(SettingsTheme));
+    // Opening another replaces it: at most one dropdown is open.
+    let _ = app.update(Message::SelectOpenChanged(SettingsLanguage, true));
+    assert_eq!(app.open_select, Some(SettingsLanguage));
+    // A late "close" for a select that is no longer the open one changes nothing.
+    let _ = app.update(Message::SelectOpenChanged(InspectorTemplate, false));
+    assert_eq!(app.open_select, Some(SettingsLanguage));
+    // Escape on the open one closes it.
+    let _ = app.update(Message::SelectOpenChanged(SettingsLanguage, false));
+    assert_eq!(app.open_select, None);
+}
+
+#[test]
+fn choosing_in_a_dropdown_or_leaving_its_screen_closes_it() {
+    use super::SelectId::SettingsTheme;
+    let _owner = crate::i18n::LOCALE_OWNER
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    for closing in [
+        Message::SettingsThemeChanged(AppTheme::Dark),
+        Message::SettingsLanguageChanged("en".into()),
+        Message::CloseSettings,
+        Message::SaveSettings,
+        Message::SelectEntry(0),
+    ] {
+        let mut app = App::for_test();
+        app.settings_draft = app.prefs.clone();
+        let _ = app.update(Message::SelectOpenChanged(SettingsTheme, true));
+        let label = format!("{closing:?}");
+        let _ = app.update(closing);
+        assert_eq!(app.open_select, None, "{label} should close the dropdown");
+    }
+    rust_i18n::set_locale("en");
+}

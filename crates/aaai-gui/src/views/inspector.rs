@@ -6,13 +6,14 @@ use iced::{
 };
 use rust_i18n::t;
 
-use crate::app::{App, InspectorState, Message};
+use crate::app::{App, InspectorState, Message, SelectId};
 use crate::util::{LocalizedOption, StrategyKind};
 use aaai::{
     AuditStatus, DiffType, FileAuditResult,
     config::definition::{AuditStrategy, LineAction, RegexTarget},
     templates::library as tmpl,
 };
+use snora::LayoutDirection;
 
 pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> {
     let ins = &app.inspector;
@@ -300,6 +301,14 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         .iter()
         .find(|o| o.value == ins.strategy_kind)
         .cloned();
+    // RFC 106 Unit B, B2 — NOT yet a `snora::design::select`. snora 0.67's
+    // select lays its label out before its chevron, so a long label in the
+    // inspector's narrow pane leaves the chevron no width at all: with this
+    // select the layout check reports a new collapsed `▾` (800 x 550 as a bare
+    // select; at 1280 x 720 and in Japanese as a full-width one), and the
+    // known-debt list may not grow. Stays an iced `pick_list`, so it is still
+    // a mouse-only control, until snora's label yields to its chevron (letter
+    // to snora) or the owner decides the label. See review request 099.
     let strategy_pick = pick_list(
         strategy_options,
         strategy_selected,
@@ -313,9 +322,11 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         .line_height(app.design_tokens.typography.label.line_height);
     let mut tmpl_opts: Vec<String> = vec![t!("inspector.template_none").to_string()];
     tmpl_opts.extend(tmpl::TEMPLATES.iter().map(|t| t.id.to_string()));
-    let tmpl_pick = pick_list(
+    let tmpl_none = t!("inspector.template_none").to_string();
+    let tmpl_pick = snora::design::select(
+        &app.design_tokens,
         tmpl_opts,
-        Some(t!("inspector.template_none").to_string()),
+        Some(&tmpl_none),
         |s: String| {
             if s == t!("inspector.template_none") {
                 Message::ApplyTemplate(String::new())
@@ -323,11 +334,12 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
                 Message::ApplyTemplate(s)
             }
         },
+        LayoutDirection::Ltr,
     )
-    .padding(app.design_tokens.spacing.xs)
-    .text_size(11);
+    .opened(app.open_select == Some(SelectId::InspectorTemplate))
+    .on_open_change(|open| Message::SelectOpenChanged(SelectId::InspectorTemplate, open));
 
-    let strategy_form = build_strategy_form(ins, &app.design_tokens);
+    let strategy_form = build_strategy_form(ins, &app.design_tokens, app.open_select);
 
     // ── Section: note ─────────────────────────────────────────────────
     let note_label = text(t!("inspector.note_label").to_string())
@@ -628,6 +640,7 @@ fn colored_badge(
 fn build_strategy_form<'a>(
     ins: &'a InspectorState,
     tokens: &'a snora::design::Tokens,
+    open_select: Option<SelectId>,
 ) -> Element<'a, Message> {
     match &ins.strategy {
         AuditStrategy::None => text(t!("inspector.no_content_inspection").to_string())
@@ -685,14 +698,19 @@ fn build_strategy_form<'a>(
                         .iter()
                         .find(|o| o.value == rule.action)
                         .cloned();
-                    let action_pick = pick_list(
+                    let action_pick = snora::design::select(
+                        tokens,
                         action_options,
-                        action_selected,
+                        action_selected.as_ref(),
                         move |o: crate::util::LocalizedOption<LineAction>| {
                             Message::LineRuleActionChanged(i, o.value)
                         },
+                        LayoutDirection::Ltr,
                     )
-                    .padding(tokens.spacing.xs);
+                    .opened(open_select == Some(SelectId::InspectorLineAction))
+                    .on_open_change(|open| {
+                        Message::SelectOpenChanged(SelectId::InspectorLineAction, open)
+                    });
                     let line_input =
                         text_input(&t!("inspector.linematch_line_placeholder"), &rule.line)
                             .on_input(move |s| Message::LineRuleLineChanged(i, s))
@@ -825,14 +843,19 @@ fn build_strategy_form<'a>(
                 text(t!("inspector.regex_target_label").to_string())
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height),
-                pick_list(
+                snora::design::select(
+                    tokens,
                     target_options,
-                    target_selected,
+                    target_selected.as_ref(),
                     |o: crate::util::LocalizedOption<RegexTarget>| Message::RegexTargetChanged(
                         o.value
-                    )
+                    ),
+                    LayoutDirection::Ltr,
                 )
-                .padding(tokens.spacing.xs),
+                .opened(open_select == Some(SelectId::InspectorRegexTarget))
+                .on_open_change(|open| {
+                    Message::SelectOpenChanged(SelectId::InspectorRegexTarget, open)
+                }),
             ]
             .spacing(tokens.spacing.xs)
             .into()
