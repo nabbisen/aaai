@@ -8,7 +8,7 @@ are, what is defended, and — equally — what is not.
 **Audience.** Maintainers, reviewers, and anyone assessing aaai before using it
 on content they care about.
 
-**Last reviewed:** 2026-11-14, against `0.43.0` plus unreleased work on `main`.
+**Last reviewed:** 2026-12-02, against `0.43.0` plus unreleased work on `main`.
 
 ---
 
@@ -148,6 +148,12 @@ informational warnings are accepted, with reachability recorded:
 
 **All but `unsafe-libyaml`, `lru` and `chrono` clear when `iced` updates its own
 dependencies.** Those are not aaai's to fix and are recorded rather than chased.
+
+**Licences are checked separately.** `cargo deny` checks every dependency's
+licence, and where each crate comes from, against the allow list in `deny.toml`,
+on every change. Anything not on that list is rejected. The policy is
+[RFC 119](https://github.com/nabbisen/aaai/blob/main/rfcs/accepted/119-dependency-licence-policy.md) §2:
+aaai stays Apache-2.0, MPL-2.0 is accepted, and GPL and LGPL are never accepted.
 
 ### 6.1 `unsafe-libyaml` — the one that is different
 

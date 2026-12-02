@@ -1,0 +1,51 @@
+# cargo-deny configuration — enforces the dependency licence policy.
+#
+# The policy is RFC 119 §2 (rfcs/accepted/119-dependency-licence-policy.md):
+# aaai stays Apache-2.0; MPL-2.0 is accepted; GPL, LGPL and AGPL never are;
+# everything not listed below is rejected; every crate comes from crates.io.
+# Changing `allow` is a policy change (RFC 119 §3), not a routine edit.
+#
+# Run:  cargo deny --locked check -D warnings licenses sources
+
+# The whole graph Cargo resolves: every platform (no `targets`), every
+# optional feature, and dev- and build-dependencies included (RFC 119 §2).
+[graph]
+all-features = true
+
+# No [advisories] section: cargo-audit owns security advisories, so accepted
+# advisories keep one list (docs/src/threat-model.md §6), not two.
+# No [bans] section: banning duplicate versions is not policy; the iced graph
+# carries many by design (RFC 119 §3).
+
+[licenses]
+# Exactly the licences the graph needs today, each the only way to take at
+# least one crate. A licence offered only as one alternative beside an allowed
+# one (Unlicense, 0BSD, LGPL-2.1-or-later, GPL-2.0-only) is deliberately not
+# listed: the crate is taken under the allowed one (RFC 119 §2.4).
+allow = [
+    "MIT",                           # the bulk of the graph
+    "Apache-2.0",                    # aaai itself, and most of the rest
+    "Apache-2.0 WITH LLVM-exception", # winx (its only terms)
+    "BSD-2-Clause",                  # arrayref
+    "BSD-3-Clause",                  # tiny-skia, tiny-skia-path
+    "BSL-1.0",                       # clipboard-win, error-code
+    "CC0-1.0",                       # notify, hexf-parse
+    "ISC",                           # inotify, inotify-sys, libloading
+    "MPL-2.0",                       # colored, option-ext (RFC 119 §2.2)
+    "Unicode-3.0",                   # unicode-ident (in an AND with MIT/Apache-2.0)
+    "Zlib",                          # foldhash, slotmap, zlib-rs
+]
+# No per-crate exceptions: a crate that fails is replaced, or the owner amends
+# RFC 119 §2. Adding an exception is an amendment to that RFC.
+exceptions = []
+# The list may not grow beyond what the graph uses.
+unused-allowed-license = "deny"
+# Our own workspace crates are checked too (no `private.ignore`), so a change
+# to aaai's own licence also fails here.
+
+[sources]
+# crates.io only: no git sources, no other registries (RFC 119 §2.6).
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

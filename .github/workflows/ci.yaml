@@ -120,6 +120,29 @@ jobs:
       - name: Audit
         run: cargo audit
 
+  # RFC 119 — dependency licences and sources, against the allow list in
+  # deny.toml. Advisories stay with the job above; this one checks `licenses`
+  # and `sources` only. Installed directly, like cargo-audit, so no third-party
+  # action joins the supply-chain check.
+  #
+  # The version is PINNED, unlike cargo-audit's: cargo-deny has removed config
+  # keys between minor versions, and an unpinned tool would turn `main` red
+  # with no change of ours. Bumping the pin is a normal reviewed change.
+  # 0.20.2 builds on the 1.91 toolchain; 0.22.x needs 1.95 or newer.
+  # `--locked` on both commands: the install uses the tool's own lockfile, the
+  # check never rewrites Cargo.lock. `-D warnings` makes a warning fail the job.
+  licence-check:
+    name: Licence check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.91
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.20.2 --locked
+      - name: Check licences and sources
+        run: cargo deny --locked check -D warnings licenses sources
+
   # RFC 018 §3.4 — i18n key hygiene.
   # Static check that every t!("...") key in aaai-gui/src has an entry in
   # both locales/en.yaml and locales/ja.yaml. This blocks merges: a MISSING
