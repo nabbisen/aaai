@@ -59,6 +59,14 @@ only shrink), among them the recent project's `Open` and `×` buttons and the
 first-run hint's `Got it`. No screen changed. Tests also no longer read the
 developer's own saved settings. (RFC 106 Unit A)
 
+### The first-run hint's dismiss button has its label back
+
+The one-line hint above the file tree ("Each item is a file that changed…") has a
+`Got it` / `了解` button that was laid out with no width whenever the sentence was
+long: always in a Japanese window, and in English in the narrow 800 × 550 one.
+The sentence now wraps inside the room that is left, and the button keeps its own
+width. The layout test's list of known cases drops from 170 to 152. (RFC 115 §S2b F)
+
 ### The 44 px click-target rule is now a test
 
 `docs/src/abdd-audit.md` §6 was a table of hand-measured sizes that was never

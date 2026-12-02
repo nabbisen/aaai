@@ -226,6 +226,51 @@ fn the_long_path_screen_reports_the_two_collapsed_recent_project_buttons() {
     }
 }
 
+/// RFC 115 §S2b item F — the coach line's dismiss button keeps its label,
+/// whatever the coach text's length. Independent of the known-debt list: it
+/// holds the worst case (the long Japanese sentence in the 200 px pane of an
+/// 800 x 550 window) and the two other cells the defect used to show in.
+///
+/// The button's label must be on the screen with width, and must not be among
+/// the findings. Its height is RFC 106 Unit B's, and is not asserted here.
+#[test]
+fn the_coach_dismiss_button_keeps_its_label() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    ensure_tiny_skia();
+    let cells = [
+        ("ja", "了解", "main-dashboard/ja/light/800x550/default"),
+        ("ja", "了解", "main-dashboard/ja/light/1280x720/default"),
+        ("en", "Got it", "main-dashboard/en/light/800x550/default"),
+    ];
+    let mut problems = Vec::new();
+    for (_, label, id) in cells {
+        let cell = all_cells()
+            .into_iter()
+            .find(|c| c.id() == id)
+            .expect("the coach cell exists");
+        let findings = check_cell(&cell);
+        let app = cell.scene.build(cell.lang, cell.theme.1);
+        let mut sim = simulator(&app, cell.window.1);
+        let widths: Vec<f32> = probe::collect(&mut sim)
+            .iter()
+            .filter(|s| matches!(&s.kind, Kind::Text(t) if t == label))
+            .map(|s| s.bounds.width)
+            .collect();
+        if widths.is_empty() || widths.iter().any(|w| *w < 1.0) {
+            problems.push(format!("{id}: `{label}` has widths {widths:?}"));
+        }
+        if let Some(f) = findings.iter().find(|f| f.label == label) {
+            problems.push(format!("{id}: `{label}` reported as {:?}", f.defect));
+        }
+    }
+    rust_i18n::set_locale("en");
+    assert!(
+        problems.is_empty(),
+        "the coach line's dismiss button lost its label:\n{}",
+        problems.join("\n")
+    );
+}
+
 /// The matrix is what RFC 106 §A3 says it is, so a refactor cannot quietly
 /// shrink it: eight screens, two languages, four presets, two window sizes,
 /// and a text-size axis that is present (with one value, until RFC 115 §S3).

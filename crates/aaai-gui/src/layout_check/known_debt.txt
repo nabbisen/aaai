@@ -42,8 +42,9 @@ opening-recent-long-path/ja/*/800x550/default | collapsed | 開く
 # out with no width or no height. It is the 800 x 550 window RFC 099 T8 made
 # "usable"; this is what is behind that word. Needs an owner decision.
 #
-# `Got it` / 了解 — the first-run coach mark's dismiss button, laid out with no
-# width at 800 x 550 in English and at 1280 x 720 in Japanese. NEW as well.
+# (The first-run coach mark's dismiss button, `Got it` / 了解, was on this list
+# until RFC 115 §S2b item F: its text now yields the width, and
+# `the_coach_dismiss_button_keeps_its_label` holds it.)
 #
 # 1280 x 720, Japanese — the empty-selection hint beside it, same cause.
 main-dashboard/en/*/800x550/default | collapsed | 0
@@ -54,7 +55,6 @@ main-dashboard/en/*/800x550/default | collapsed | 4
 main-dashboard/en/*/800x550/default | collapsed | All set
 main-dashboard/en/*/800x550/default | collapsed | Couldn't check
 main-dashboard/en/*/800x550/default | collapsed | Doesn't match
-main-dashboard/en/*/800x550/default | collapsed | Got it
 main-dashboard/en/*/800x550/default | collapsed | Needs review
 main-dashboard/en/*/800x550/default | collapsed | Pending
 main-dashboard/en/*/800x550/default | collapsed | Pending #2
@@ -62,7 +62,6 @@ main-dashboard/en/*/800x550/default | collapsed | Select a file from the left pa
 main-dashboard/en/*/800x550/default | collapsed | Skipped
 main-dashboard/en/*/800x550/default | collapsed | src/main.rs
 main-dashboard/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
-main-dashboard/ja/*/1280x720/default | collapsed | 了解
 main-dashboard/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
 main-dashboard/ja/*/800x550/default | collapsed | 0
 main-dashboard/ja/*/800x550/default | collapsed | 0 #2
@@ -79,26 +78,18 @@ main-dashboard/ja/*/800x550/default | collapsed | src/main.rs
 main-dashboard/ja/*/800x550/default | collapsed | スキップ
 main-dashboard/ja/*/800x550/default | collapsed | チェックできません
 main-dashboard/ja/*/800x550/default | collapsed | 一致しません
-main-dashboard/ja/*/800x550/default | collapsed | 了解
 main-dashboard/ja/*/800x550/default | collapsed | 完了
 main-dashboard/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
 main-dashboard/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
 main-dashboard/ja/*/800x550/default | collapsed | 要対応
 main-dashboard/ja/*/800x550/default | collapsed | 要確認
 
-# A Pending entry selected. Only the coach mark's `Got it` / 了解 button is
-# lost here (see main-dashboard above); the panes are in use, so nothing else.
-main-pending-selected/en/*/800x550/default | collapsed | Got it
-main-pending-selected/ja/*/1280x720/default | collapsed | 了解
-main-pending-selected/ja/*/800x550/default | collapsed | 了解
-
-# An approved LineMatch entry selected: the coach mark again. (The status word
-# `All set` / 完了 in the narrow middle pane at 800 x 550 was on this list while
-# the harness measured system fonts, and does not collapse in the bundled ones:
-# a borderline case of the same squeeze, recorded as RFC 115 §S2b item G.)
-main-linematch-selected/en/*/800x550/default | collapsed | Got it
-main-linematch-selected/ja/*/1280x720/default | collapsed | 了解
-main-linematch-selected/ja/*/800x550/default | collapsed | 了解
+# The Pending-entry and approved-LineMatch scenes have no lines of their own:
+# with the coach mark's button fixed (RFC 115 §S2b item F) the panes are in use
+# and nothing else is lost. (The status word `All set` / 完了 in the narrow
+# middle pane at 800 x 550 was on this list while the harness measured system
+# fonts, and does not collapse in the bundled ones: a borderline case of the
+# same squeeze, recorded as RFC 115 §S2b item G.)
 
 # The Help overlay is drawn over the Main screen, so everything wrong with the
 # Main screen underneath it is in this cell's tree too, and is listed again.
@@ -111,7 +102,6 @@ help-overlay/en/*/800x550/default | collapsed | 4
 help-overlay/en/*/800x550/default | collapsed | All set
 help-overlay/en/*/800x550/default | collapsed | Couldn't check
 help-overlay/en/*/800x550/default | collapsed | Doesn't match
-help-overlay/en/*/800x550/default | collapsed | Got it
 help-overlay/en/*/800x550/default | collapsed | Needs review
 help-overlay/en/*/800x550/default | collapsed | Pending
 help-overlay/en/*/800x550/default | collapsed | Pending #2
@@ -119,7 +109,6 @@ help-overlay/en/*/800x550/default | collapsed | Select a file from the left pane
 help-overlay/en/*/800x550/default | collapsed | Skipped
 help-overlay/en/*/800x550/default | collapsed | src/main.rs
 help-overlay/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
-help-overlay/ja/*/1280x720/default | collapsed | 了解
 help-overlay/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
 help-overlay/ja/*/800x550/default | collapsed | 0
 help-overlay/ja/*/800x550/default | collapsed | 0 #2
@@ -136,7 +125,6 @@ help-overlay/ja/*/800x550/default | collapsed | src/main.rs
 help-overlay/ja/*/800x550/default | collapsed | スキップ
 help-overlay/ja/*/800x550/default | collapsed | チェックできません
 help-overlay/ja/*/800x550/default | collapsed | 一致しません
-help-overlay/ja/*/800x550/default | collapsed | 了解
 help-overlay/ja/*/800x550/default | collapsed | 完了
 help-overlay/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
 help-overlay/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
@@ -153,7 +141,6 @@ settings-dialog/en/*/800x550/default | collapsed | 4
 settings-dialog/en/*/800x550/default | collapsed | All set
 settings-dialog/en/*/800x550/default | collapsed | Couldn't check
 settings-dialog/en/*/800x550/default | collapsed | Doesn't match
-settings-dialog/en/*/800x550/default | collapsed | Got it
 settings-dialog/en/*/800x550/default | collapsed | Needs review
 settings-dialog/en/*/800x550/default | collapsed | Pending
 settings-dialog/en/*/800x550/default | collapsed | Pending #2
@@ -161,7 +148,6 @@ settings-dialog/en/*/800x550/default | collapsed | Select a file from the left p
 settings-dialog/en/*/800x550/default | collapsed | Skipped
 settings-dialog/en/*/800x550/default | collapsed | src/main.rs
 settings-dialog/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
-settings-dialog/ja/*/1280x720/default | collapsed | 了解
 settings-dialog/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
 settings-dialog/ja/*/800x550/default | collapsed | 0
 settings-dialog/ja/*/800x550/default | collapsed | 0 #2
@@ -178,7 +164,6 @@ settings-dialog/ja/*/800x550/default | collapsed | src/main.rs
 settings-dialog/ja/*/800x550/default | collapsed | スキップ
 settings-dialog/ja/*/800x550/default | collapsed | チェックできません
 settings-dialog/ja/*/800x550/default | collapsed | 一致しません
-settings-dialog/ja/*/800x550/default | collapsed | 了解
 settings-dialog/ja/*/800x550/default | collapsed | 完了
 settings-dialog/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
 settings-dialog/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
@@ -196,7 +181,6 @@ unsaved-changes-dialog/en/*/800x550/default | collapsed | 4
 unsaved-changes-dialog/en/*/800x550/default | collapsed | All set
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Couldn't check
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Doesn't match
-unsaved-changes-dialog/en/*/800x550/default | collapsed | Got it
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Needs review
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Pending
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Pending #2
@@ -204,7 +188,6 @@ unsaved-changes-dialog/en/*/800x550/default | collapsed | Select a file from the
 unsaved-changes-dialog/en/*/800x550/default | collapsed | Skipped
 unsaved-changes-dialog/en/*/800x550/default | collapsed | src/main.rs
 unsaved-changes-dialog/en/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml
-unsaved-changes-dialog/ja/*/1280x720/default | collapsed | 了解
 unsaved-changes-dialog/ja/*/1280x720/default | collapsed | 左パネルからファイルを選択してください。
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 0
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 0 #2
@@ -221,7 +204,6 @@ unsaved-changes-dialog/ja/*/800x550/default | collapsed | src/main.rs
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | スキップ
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | チェックできません
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 一致しません
-unsaved-changes-dialog/ja/*/800x550/default | collapsed | 了解
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 完了
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 左パネルからファイルを選択してください。
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 日本語のフォルダ/設定.yaml

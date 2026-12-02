@@ -405,12 +405,17 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
         });
         Some(
             container(
+                // The text yields, the button never does (RFC 115 §S2b F): the
+                // text takes whatever width is left and wraps inside it, so no
+                // coach sentence, in either language, can leave the button
+                // without room. (A `Fill` spacer here once let a long
+                // sentence take the whole row.)
                 row![
                     text(t!("main.coach_line").to_string())
                         .size(app.design_tokens.typography.body_small.size)
                         .line_height(app.design_tokens.typography.body_small.line_height)
-                        .color(crate::style::to_iced(app.design_tokens.palette.accent)),
-                    space().width(Length::Fill),
+                        .color(crate::style::to_iced(app.design_tokens.palette.accent))
+                        .width(Length::Fill),
                     dismiss_btn,
                 ]
                 .align_y(iced::Alignment::Center)
