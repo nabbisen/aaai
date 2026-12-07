@@ -49,6 +49,22 @@ const SIMULATOR_FAMILY: &str = "Fira Sans";
 pub(super) fn install_bundled_only() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        // snora 0.69 loads its own marks font (the select's chevron, the tick,
+        // the cross) into the process-wide font system **the first time a
+        // select is built**, which is mid-test and in whatever order the tests
+        // run. A late load changes how text shapes for every screen laid out
+        // after it, so the same screen measured differently depending on which
+        // test ran first. Build one now so the font is in before anything is
+        // laid out, and the harness is the same in any order (RFC 106 Unit C).
+        let tokens = snora::design::Tokens::light();
+        let _preload: iced::Element<'_, ()> = snora::design::select(
+            &tokens,
+            vec!["x".to_string()],
+            None,
+            |_: String| (),
+            snora::LayoutDirection::Ltr,
+        )
+        .into();
         let mut guard = font_system().write().expect("font system lock");
         let system: Vec<_> = guard
             .raw()
