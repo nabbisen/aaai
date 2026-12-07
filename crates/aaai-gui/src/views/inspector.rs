@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{column, container, pick_list, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
 
@@ -301,20 +301,18 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         .iter()
         .find(|o| o.value == ins.strategy_kind)
         .cloned();
-    // RFC 106 Unit B, B2 — NOT yet a `snora::design::select`. snora 0.67's
-    // select lays its label out before its chevron, so a long label in the
-    // inspector's narrow pane leaves the chevron no width at all: with this
-    // select the layout check reports a new collapsed `▾` (800 x 550 as a bare
-    // select; at 1280 x 720 and in Japanese as a full-width one), and the
-    // known-debt list may not grow. Stays an iced `pick_list`, so it is still
-    // a mouse-only control, until snora's label yields to its chevron (letter
-    // to snora) or the owner decides the label. See review request 099.
-    let strategy_pick = pick_list(
+    // RFC 106 Unit C, C4 — a `snora::design::select` like the other five. It
+    // waited on snora 0.68, whose select keeps its chevron when the label is
+    // long (Unit B, review request 099 finding 2).
+    let strategy_pick = snora::design::select(
+        &app.design_tokens,
         strategy_options,
-        strategy_selected,
+        strategy_selected.as_ref(),
         |o: LocalizedOption<StrategyKind>| Message::StrategySelected(o.value),
+        LayoutDirection::Ltr,
     )
-    .padding(app.design_tokens.spacing.sm);
+    .opened(app.open_select == Some(SelectId::InspectorStrategy))
+    .on_open_change(|open| Message::SelectOpenChanged(SelectId::InspectorStrategy, open));
 
     // Template picker
     let tmpl_label = text(t!("inspector.template_label").to_string())
@@ -732,12 +730,19 @@ fn build_strategy_form<'a>(
                     )
                     .on_press(Message::EditRule(i))
                     .padding(tokens.spacing.xs);
+                    // The select has a row of its own, and the two buttons
+                    // sit beside the line's input. Beside the select, in a
+                    // 200-odd px pane at 800 x 550, one of the three has to
+                    // give: shrink-sized first, the select took the whole row
+                    // and the buttons collapsed to 12 px; laid out last, the
+                    // buttons took 96 px and the select's label went to
+                    // nothing (RFC 106 Unit C, C4, found by the new scene).
                     let edit_row = container(
                         column![
-                            row![action_pick, done, del]
+                            action_pick,
+                            row![line_input, done, del]
                                 .spacing(tokens.spacing.xs)
                                 .align_y(iced::Alignment::Center),
-                            line_input,
                         ]
                         .spacing(tokens.spacing.xs),
                     )

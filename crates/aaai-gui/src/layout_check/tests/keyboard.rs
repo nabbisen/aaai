@@ -366,6 +366,9 @@ fn focus_may_move(message: &str) -> Option<&'static str> {
         "SettingsIgnoreDirRemove" | "RemoveLineRule" => "removes its own row",
         // Replaced by what it opens, in place.
         "EditRule" => "the rule's row is replaced by its editor",
+        // The list takes the page's place until it closes; see
+        // `closing_a_select_gives_focus_back_to_its_trigger`.
+        "SelectOpenChanged" => "opens its list over the page",
         // Moves on by design: it is "Save and continue".
         "ApproveAndSave" => "selects the next entry, so its own row is gone",
         _ => return None,
@@ -439,4 +442,59 @@ fn pressing_a_control_keeps_focus_on_it() {
         failures.len(),
         failures.join("\n  ")
     );
+}
+
+/// RFC 106 Unit C, C4: an open select's list takes the page's place (while it
+/// is open the page's controls are not reachable, only the list's), so Enter on
+/// the trigger leaves "no focused control" until it closes. That is the reason
+/// `SelectOpenChanged` is in `focus_may_move`; this test is the other half of
+/// it: closing gives focus back to the same trigger.
+#[test]
+fn closing_a_select_gives_focus_back_to_its_trigger() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    for window in [Size::new(800.0, 550.0), Size::new(1280.0, 720.0)] {
+        let mut s = Session::new(
+            Scene::MainPendingSelected.build(Lang::En, Theme::Light),
+            window,
+        );
+        let n = s.controls().len();
+        let mut found = false;
+        for i in 0..n {
+            let mut s = Session::new(
+                Scene::MainPendingSelected.build(Lang::En, Theme::Light),
+                window,
+            );
+            for _ in 0..=i {
+                s.run_known_task(tab());
+            }
+            let Some(before) = s.focused() else { continue };
+            if !before.label.contains('▾') {
+                continue;
+            }
+            found = true;
+            let msgs = s.tap(enter());
+            assert!(
+                msgs.iter()
+                    .any(|m| matches!(m, Message::SelectOpenChanged(_, true))),
+                "Enter on {:?} did not open its list: {msgs:?}",
+                before.label
+            );
+            s.deliver(msgs);
+            let id = s.app.open_select.expect("Enter opened a select");
+            s.deliver(vec![Message::SelectOpenChanged(id, false)]);
+            let after = s.focused();
+            assert!(
+                after.as_ref().is_some_and(|a| a.label == before.label),
+                "after closing, focus is on {:?}, not on {:?}",
+                after.map(|c| c.label),
+                before.label
+            );
+        }
+        drop(s);
+        assert!(
+            found,
+            "no select trigger is a Tab stop at {window:?}: the test proves nothing"
+        );
+    }
+    rust_i18n::set_locale("en");
 }

@@ -29,6 +29,7 @@ pub enum DiffViewMode {
 pub enum SelectId {
     SettingsLanguage,
     SettingsTheme,
+    InspectorStrategy,
     InspectorTemplate,
     InspectorLineAction,
     InspectorRegexTarget,

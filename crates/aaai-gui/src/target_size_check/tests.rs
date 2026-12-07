@@ -489,7 +489,6 @@ const KNOWN_DEBT: &[(&str, f32)] = &[
     ("views/inspector.rs::view#5", 36.8),
     ("views/inspector.rs::view#6", 36.8),
     ("views/inspector.rs::view#7", 36.8),
-    ("views/inspector.rs::view#8", 36.8),
     ("views/main_view.rs::build_search_bar#1", 26.9),
     ("views/opening.rs::file_picker_row#1", 34.9),
     ("views/settings_dialog.rs::dialog#2", 26.9),

@@ -274,11 +274,11 @@ fn the_coach_dismiss_button_keeps_its_label() {
 }
 
 /// The matrix is what RFC 106 §A3 says it is, so a refactor cannot quietly
-/// shrink it: eight screens, two languages, four presets, two window sizes,
+/// shrink it: eleven screens (RFC 106 Unit C added the three that draw the inspector's other selects), two languages, four presets, two window sizes,
 /// and a text-size axis that is present (with one value, until RFC 115 §S3).
 #[test]
 fn the_matrix_has_every_axis_and_every_screen() {
-    assert_eq!(Scene::ALL.len(), 8);
+    assert_eq!(Scene::ALL.len(), 11);
     assert_eq!(Lang::ALL.len(), 2);
     assert_eq!(THEMES.len(), 4);
     assert_eq!(WINDOWS.len(), 2);

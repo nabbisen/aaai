@@ -5,6 +5,7 @@
 //! from disk (gate S1). Nothing in this module touches a file.
 
 use crate::app::{App, Message, Screen};
+use crate::util::StrategyKind;
 use aaai::{
     AuditDefinition, AuditEntry, AuditStatus, AuditStrategy, DiffEntry, DiffStats, DiffType,
     IgnoreRules,
@@ -78,18 +79,28 @@ pub(super) enum Scene {
     MainPendingSelected,
     /// Main, an approved `LineMatch` entry selected: the richest inspector.
     MainLineMatchSelected,
+    /// Main, a Pending entry, "More options" open: the template select.
+    MainTemplateOpen,
+    /// Main, the `LineMatch` entry with its first rule open for editing: the
+    /// rule's action select.
+    MainLineRuleEditing,
+    /// Main, a Pending entry given the Regex strategy: the target select.
+    MainRegexTarget,
     SettingsDialog,
     HelpOverlay,
     UnsavedChangesDialog,
 }
 
 impl Scene {
-    pub(super) const ALL: [Scene; 8] = [
+    pub(super) const ALL: [Scene; 11] = [
         Scene::OpeningEmpty,
         Scene::OpeningRecentLongPath,
         Scene::MainDashboard,
         Scene::MainPendingSelected,
         Scene::MainLineMatchSelected,
+        Scene::MainTemplateOpen,
+        Scene::MainLineRuleEditing,
+        Scene::MainRegexTarget,
         Scene::SettingsDialog,
         Scene::HelpOverlay,
         Scene::UnsavedChangesDialog,
@@ -102,6 +113,9 @@ impl Scene {
             Scene::MainDashboard => "main-dashboard",
             Scene::MainPendingSelected => "main-pending-selected",
             Scene::MainLineMatchSelected => "main-linematch-selected",
+            Scene::MainTemplateOpen => "main-template-open",
+            Scene::MainLineRuleEditing => "main-line-rule-editing",
+            Scene::MainRegexTarget => "main-regex-target",
             Scene::SettingsDialog => "settings-dialog",
             Scene::HelpOverlay => "help-overlay",
             Scene::UnsavedChangesDialog => "unsaved-changes-dialog",
@@ -150,6 +164,27 @@ impl Scene {
                 load_main(&mut app);
                 let idx = linematch_index(&app);
                 let _ = app.update(Message::SelectEntry(idx));
+            }
+            // RFC 106 Unit C, C4: the three inspector selects Unit B's scenes
+            // never drew (review request 099, finding 8), so that all four are
+            // measured and Tab-visited.
+            Scene::MainTemplateOpen => {
+                load_main(&mut app);
+                let idx = pending_index(&app);
+                let _ = app.update(Message::SelectEntry(idx));
+                app.advanced_inspector_expanded = true;
+            }
+            Scene::MainLineRuleEditing => {
+                load_main(&mut app);
+                let idx = linematch_index(&app);
+                let _ = app.update(Message::SelectEntry(idx));
+                let _ = app.update(Message::EditRule(0));
+            }
+            Scene::MainRegexTarget => {
+                load_main(&mut app);
+                let idx = pending_index(&app);
+                let _ = app.update(Message::SelectEntry(idx));
+                let _ = app.update(Message::StrategySelected(StrategyKind::Regex));
             }
         }
 
