@@ -12,7 +12,7 @@
 //! **What it deliberately does not do:** run a task that is not a widget
 //! operation. A `Task::perform` may open a file dialog or start an audit;
 //! `run_known_task` is for the few tasks a test names (Tab, the dialog's
-//! focus), and every other task a message returns is dropped unpolled.
+//! focus; a window redraw is answered by one), and every other task a message returns is dropped unpolled.
 
 use crate::app::{App, Message};
 use iced::{Rectangle, Size, widget::Id};
@@ -150,8 +150,23 @@ impl Session {
                         }
                     }
                 }
+                // snora 0.69 ends every focus move with `RedrawAll`
+                // (`then_redraw`), and scrolls the focused control into view
+                // **at that redraw**, inside its `Inert`. The runtime answers
+                // it by redrawing every window, which for one window is one
+                // `RedrawRequested`: exactly what `settle` sends. It is run,
+                // not skipped: dropped, this harness would stop seeing the
+                // behaviour that Unit C exists to adopt (RFC 106 Unit C, C1).
+                iced_test::runtime::Action::Window(
+                    iced_test::runtime::window::Action::RedrawAll,
+                ) => {
+                    self.settle();
+                }
                 other => {
-                    panic!("a task a test runs may only carry widget operations, got {other:?}")
+                    panic!(
+                        "a task a test runs may only carry widget operations and a redraw, \
+                         got {other:?}"
+                    )
                 }
             }
         }
