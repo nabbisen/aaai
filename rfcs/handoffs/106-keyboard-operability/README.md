@@ -156,6 +156,16 @@ clipped label fails, a listed one that passes must be removed. Finding A and the
 
 ### A4. Japanese must be measured with Japanese glyphs
 
+> **Superseded in part (reviews 094, 095, 103).** The harness now measures
+> **bundled faces only**, with every system face removed
+> (`crates/aaai-gui/src/layout_check/tests/fonts.rs`). That is the standing rule.
+> **Added 2026-12-08, review 103:** the font system is process-wide, so **any
+> font a dependency loads lazily is loaded before the first layout.** snora 0.69
+> loads its marks font the first time a select is built. Loaded mid-run, it made
+> the same screen measure differently depending on test order: 95 false
+> findings. `install_bundled_only` preloads it. A future lazy font goes in the
+> same place.
+
 aaai bundles no fonts (`crates/aaai-gui/src/main.rs` loads none); it relies on
 the system's. The simulator loads Fira Sans by default. **If no CJK font is
 present, Japanese text is measured as missing-glyph boxes, and the `ja` cells
