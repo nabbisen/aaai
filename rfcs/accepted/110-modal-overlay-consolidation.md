@@ -105,8 +105,8 @@ same (`snora-0.67.0/src/identifiers.rs:49`), so §6b's assertion stands.
 | 14 | Focus returns to the opener on close (0.5), asserted per dialog with `is_focused` |
 | 15 | RISK-009 closes, and the CHANGELOG's "Tab can still reach the page behind a dialog" gap note is replaced |
 
-**0.10 Depends:** RFC 106 Unit B on `main`, and §B0c of its handoff (the write
-backstop) first, because this RFC's tests press dialog buttons that save.
+**0.10 Depends:** RFC 106 Unit B on `main`, §B0c of its handoff (the write
+backstop), and **RFC 106 Unit C (snora 0.69, added 2026-12-07)** first, because this RFC's tests press dialog buttons that save.
 
 ---
 

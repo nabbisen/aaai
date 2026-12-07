@@ -34,6 +34,10 @@
 >   fallback of ours. Revisit if 0.69 slips past the next release.
 >
 > The page behind a dialog (RISK-009) is RFC 110's, not this RFC's.
+>
+> **2026-12-07: both shipped, in snora 0.68 and 0.69.** Unit C takes 0.69 and
+> closes both gaps. Its handoff is `rfcs/handoffs/106-keyboard-operability/unit-c-snora-0-69.md`,
+> and it goes **before RFC 110**.
 
 **Tracks.** NF-4 / ABDD keyboard completeness. No existing milestone covers
 this — see §8.

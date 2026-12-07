@@ -10,9 +10,12 @@ does not restate it.
 
 ## 0. When to start
 
-After RFC 106 Unit B is on `main` **and** §B0c of
+After RFC 106 Unit B is on `main`, §B0c of
 `rfcs/handoffs/106-keyboard-operability/README.md` (the write backstop) is
-approved. This RFC's tests press dialog buttons that save. Settings' *Save*
+approved, **and RFC 106 Unit C (snora 0.69,
+`rfcs/handoffs/106-keyboard-operability/unit-c-snora-0-69.md`) is on `main`**.
+Unit C repairs the harness this RFC's tests run on. Re-check this handoff's
+snora line references against 0.69 before starting. This RFC's tests press dialog buttons that save. Settings' *Save*
 is one.
 
 Standing rule from 099: any run that may write state points `HOME` and
