@@ -5,7 +5,8 @@
 //! preset × window), except where a check says why it uses fewer:
 //!
 //! 1. `every_tab_stop_is_big_enough` — B5.1, the measured hit area.
-//! 2. `tab_visits_every_control_once_in_reading_order` — B5.2.
+//! 2. `tab_visits_every_control_once_in_reading_order` — B5.2, and the
+//!    hidden-stop count (`HIDDEN_STOPS`); `tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view` — Unit C, C3.
 //! 3. `the_unsaved_changes_dialog_opens_on_stay_here` — B5.3 (and B4).
 //! 4. `pressing_a_control_keeps_focus_on_it` — B5.4.
 //!
@@ -213,8 +214,17 @@ fn tab_visits_every_control_once_in_reading_order() {
         } else {
             n
         };
-        for part in [&visited[..split], &visited[split..]] {
-            let seen: Vec<&Control> = part.iter().filter(|c| fully_visible(c)).collect();
+        // Geometry is compared only for controls that were on screen **before
+        // any Tab**: `bounds` are laid out in the scrollable's own, unscrolled
+        // space, which is the screen's only where nothing has scrolled. A
+        // control that Tab scrolls into view (snora 0.69) is ordered by the
+        // tree, which the loop above has already checked.
+        let on_screen_at_rest: Vec<bool> = order.iter().map(fully_visible).collect();
+        for (lo, hi) in [(0, split), (split, n)] {
+            let seen: Vec<&Control> = (lo..hi)
+                .filter(|&i| on_screen_at_rest[i])
+                .map(|i| &visited[i])
+                .collect();
             for (i, a) in seen.iter().enumerate() {
                 for b in &seen[i + 1..] {
                     if same_column(a.bounds, b.bounds) && b.bounds.y + TOL < a.bounds.y {
@@ -245,43 +255,52 @@ fn tab_visits_every_control_once_in_reading_order() {
     );
 }
 
-/// RECORDED, NOT FIXED (review request 099): **Tab moves focus to a control
-/// that is scrolled out of its scrollable's viewport, and nothing scrolls it
-/// into view** — file-tree rows, and what sits below the fold of the
-/// inspector. The worst cell per scene; the scenes not listed have none. It may
-/// only shrink.
-const HIDDEN_STOPS: &[(&str, usize)] = &[
-    ("help-overlay", 4),
-    ("main-dashboard", 4),
-    ("main-linematch-selected", 13),
-    ("main-pending-selected", 9),
-    ("opening-recent-long-path", 2),
-    ("settings-dialog", 9),
-    ("unsaved-changes-dialog", 4),
-];
+/// Tab stops that are still outside their scrollable's viewport **after Tab
+/// has focused them**, worst cell per scene; the scenes not listed have none.
+/// It may only shrink. snora 0.69 scrolls a focused control into view (RFC-147)
+/// when the control is inside snora's `render`, which took the Main scenes, the
+/// help overlay and the unsaved-changes dialog from 4 to 13 down to zero
+/// (RFC 106 Unit C, C3: Unit B recorded 4, 4, 13, 9, 2, 9, 4). Two remain:
+///
+/// - `opening-recent-long-path`, 1: the `×` of the recent-project row has **no
+///   width** (RFC 115 finding A, in `known_debt.txt`), so no scroll can show it.
+/// - `settings-dialog`, 5: the dialog's own scrolling body (`+ Add directory`,
+///   a `×`, and the ignored-directory boxes) at 800 x 550. Our dialogs are
+///   stacked outside `render`, so no `Inert` wraps them and nothing scrolls the
+///   focus into view. RFC 110 moves them inside; this goes to zero there.
+const HIDDEN_STOPS: &[(&str, usize)] = &[("opening-recent-long-path", 1), ("settings-dialog", 5)];
 
-/// RECORDED, NOT FIXED (reported in review request 099). Tab moves focus to a
-/// file-tree row that is scrolled out of the tree's viewport, and nothing
-/// scrolls it into view. This test says so; it fails when that stops being
-/// true, so the exception in the check above goes with it.
+/// RFC 106 Unit C, C3 (it was Unit B's "recorded, not fixed"): Tab onto a file
+/// -tree row below the fold scrolls the row into view. Before snora 0.69 it
+/// left the focus on a row nobody could see. The test is not vacuous: it
+/// first checks that rows *are* below the fold before any Tab.
 #[test]
-fn tab_can_focus_a_file_tree_row_the_reader_cannot_see() {
+fn tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = Session::new(
         Scene::MainPendingSelected.build(Lang::En, Theme::Light),
         Size::new(800.0, 550.0),
     );
-    let n = s.controls().len();
-    let hidden = tab_through(&mut s, n)
-        .into_iter()
-        .filter(|c| !fully_visible(c) && (named_like(c, "entry:") || named_like(c, "node:")))
-        .count();
-    rust_i18n::set_locale("en");
+    let at_rest = s.controls();
+    let below_the_fold: Vec<usize> = at_rest
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| !fully_visible(c) && (named_like(c, "entry:") || named_like(c, "node:")))
+        .map(|(i, _)| i)
+        .collect();
     assert!(
-        hidden > 0,
-        "Tab no longer lands on hidden tree rows: delete this test and the \
-         `entry:` / `node:` exception in `tab_visits_every_control_once_in_reading_order`"
+        !below_the_fold.is_empty(),
+        "no tree row is below the fold at 800 x 550: the scene no longer proves anything"
     );
+    let visited = tab_through(&mut s, at_rest.len());
+    rust_i18n::set_locale("en");
+    for i in below_the_fold {
+        assert!(
+            fully_visible(&visited[i]),
+            "Tab #{i} focused {:?}, which is still outside the tree's viewport",
+            visited[i].label
+        );
+    }
 }
 
 // ── B5.3 — the dialog opens on its safe choice (B4) ───────────────────────
