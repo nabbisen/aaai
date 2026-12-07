@@ -10,10 +10,9 @@ Format: `## [version] — description`
 
 Every button, file-tree row, filter chip, tab and drop-down is now a keyboard
 stop with a visible focus ring. **Tab** and **Shift+Tab** move between
-controls; **Enter** or **Space** presses the one that has focus. Five of the six
-drop-downs (theme, language, and the inspector's template, line action and
-regex target) open from the keyboard; the strategy drop-down is the exception
-for now and still needs the mouse.
+controls; **Enter** or **Space** presses the one that has focus. All six
+drop-downs (theme, language, and the inspector's strategy, template, line action
+and regex target) open from the keyboard.
 
 Two shortcuts changed. Cycling between the file list and the inspector moved
 from **Tab** to **F6** / **Shift+F6**, the usual desktop key for it. A bare
@@ -24,9 +23,19 @@ The unsaved-changes dialog now opens with **Stay here** focused, so pressing
 Enter without looking keeps you reviewing instead of discarding. Every control
 is at least 44 px high, which makes each row of the file list taller.
 
-Known gaps, recorded for the next step: Tab can still reach the page behind a
-dialog, and Tab can land on a row that is scrolled out of view without scrolling
-to it.
+Known gap, recorded for the next step: Tab can still reach the page behind a
+dialog.
+(RFC 106)
+
+### Tab scrolls the focused control into view
+
+The GUI now builds against snora 0.69. When Tab (or Shift+Tab) lands on a
+file-tree row, or on anything below the fold of the inspector, the list scrolls
+by the least distance that shows it, ring included, so the focus ring is never
+on something you cannot see. The strategy drop-down, the last one that needed
+the mouse, is now a keyboard control like the other five, and the inspector's
+rule editor no longer squeezes its select and its two buttons into one row in a
+narrow window.
 (RFC 106)
 
 ### Button labels stay readable when hovered or pressed
