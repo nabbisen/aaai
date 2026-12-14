@@ -13,7 +13,9 @@ does not restate it.
 After RFC 106 Unit B is on `main`, §B0c of
 `rfcs/handoffs/106-keyboard-operability/README.md` (the write backstop) is
 approved, **and RFC 106 Unit C (snora 0.69,
-`rfcs/handoffs/106-keyboard-operability/unit-c-snora-0-69.md`) is on `main`**.
+`rfcs/handoffs/106-keyboard-operability/unit-c-snora-0-69.md`) is on `main`**,
+and so is **the snora 0.72 bump** (`.git-exclude/reviewed/104-snora-0-72-bump-2026-12-15.md`,
+added 2026-12-15).
 Unit C repairs the harness this RFC's tests run on. Re-check this handoff's
 snora line references against 0.69 before starting. This RFC's tests press dialog buttons that save. Settings' *Save*
 is one.

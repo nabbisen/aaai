@@ -365,6 +365,17 @@ overrides, so snora's proportions survive and `title` stays larger than `body`
 at every setting. The resolver belongs next to `design_tokens::tokens_for()`,
 which is already the single place tokens are produced.
 
+> **Design input, 2026-12-15 — snora 0.71 ships this mechanism.**
+> `Tokens::with_text_scale` scales text **and targets** on snora's design
+> path, up to 200 %. When §S3 is designed, start from it instead of our own
+> multiplier: one scale, owned upstream, applied to snora's controls as well as
+> our text. Our three steps stay the user-facing choice. Check how far
+> `with_text_scale` reaches our hand-styled text, which reads
+> `design_tokens.typography` directly, before deciding. snora 0.72's opt-in
+> `system-appearance` feature (the OS color scheme and a *more contrast*
+> request, on all three OSes) is an input to the same design: a reader who asked
+> the OS for more contrast could get a high-contrast preset by default.
+
 **Requirements.**
 
 - **Default `Normal`**, so no existing user's appearance changes on upgrade.
