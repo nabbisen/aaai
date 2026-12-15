@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use iced::widget::pane_grid;
 use iced::{Element, Subscription, Task};
-use snora::{AppLayout, Toast, ToastIntent, ToastPosition, render};
+use snora::{AppLayout, Toast, ToastIntent, ToastPosition};
 
 use aaai::{
     AuditDefinition, AuditEngine, AuditResult, AuditStatus, DiffEngine, DiffType, IgnoreRules,

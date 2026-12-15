@@ -16,7 +16,9 @@ impl App {
             .on_close_modals(Message::CloseModals)
             .on_close_menus(Message::CloseMenus);
 
-        let base: Element<'_, Message> = render(layout);
+        // RFC 110 §0.1 — the design path: token-styled dim, dialog card and
+        // toasts. The unstyled `snora::render` paints no card at all.
+        let base: Element<'_, Message> = snora::design::render(layout, &self.design_tokens);
 
         // RFC 036 — Settings dialog modal overlay
         if self.settings_open {
