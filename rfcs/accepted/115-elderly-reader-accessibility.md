@@ -333,6 +333,10 @@ found by RFC 106 Unit A's headless layout check. F goes first.**
   usable. The fix is a choice between a layout that adapts to a small window and
   an enforced minimum window size. RFC 115 §S3's larger text makes that choice
   harder, so it is **designed with §S3 in view and measured**, not guessed.
+  **Evidence, 2026-12-15 (review request 106, item 1):** at the 300 px width the
+  compositor allows, the inspector is a few characters wide and the toolbar clips
+  *Save report* and *Undo* off the edge. Below about 600 px the Main screen is
+  not usable. That weighs toward an enforced minimum window size.
 - **G.** The file-tree row can starve a status mark of width. On macOS the `+`
   for an Added file collapsed, because the row's other marks borrowed a
   system symbol font a few pixels wider. If a few pixels decide whether a mark
