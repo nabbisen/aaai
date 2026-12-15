@@ -6,6 +6,23 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### Dialogs are modal
+
+Settings, Help and the unsaved-changes dialog now stop the page behind them
+doing anything. **Tab** and **Shift+Tab** stay inside the dialog (they used to
+reach the page's buttons underneath), the page's shortcuts (Ctrl+S, Ctrl+R,
+the arrow keys, **/**, **?** and the rest) are silent while a dialog is open, and
+a click on the dimmed area closes the dialog without touching what is under it.
+
+**Escape** and a click outside now close a dialog the same way its own Cancel or
+Close button does. Two things that used to differ are fixed: Escape on the
+unsaved-changes dialog no longer leaves "Discard and Leave" showing for the next
+time, and Escape in Settings puts back the theme you were previewing. Closing a
+dialog returns the focus to the button that opened it. The three dialogs are
+drawn by snora (a dimmer that follows the theme, one border-defined card), so
+their shadow is gone and the card is flush with the other panels.
+(RFC 110)
+
 ### The whole GUI can be driven from the keyboard
 
 Every button, file-tree row, filter chip, tab and drop-down is now a keyboard
@@ -23,8 +40,6 @@ The unsaved-changes dialog now opens with **Stay here** focused, so pressing
 Enter without looking keeps you reviewing instead of discarding. Every control
 is at least 44 px high, which makes each row of the file list taller.
 
-Known gap, recorded for the next step: Tab can still reach the page behind a
-dialog.
 (RFC 106)
 
 ### Tab scrolls the focused control into view

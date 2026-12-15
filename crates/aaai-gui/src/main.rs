@@ -32,7 +32,14 @@ fn main() -> iced::Result {
         || {
             (
                 app::App::default(),
-                iced::system::theme().map(app::Message::SystemThemeChanged),
+                iced::Task::batch([
+                    iced::system::theme().map(app::Message::SystemThemeChanged),
+                    // RFC 110 — the size the window opened at; a resize
+                    // arrives through the subscription.
+                    iced::window::oldest()
+                        .and_then(iced::window::size)
+                        .map(app::Message::WindowResized),
+                ]),
             )
         },
         app::App::update,

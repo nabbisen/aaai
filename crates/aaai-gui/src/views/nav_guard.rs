@@ -6,10 +6,11 @@
 //! "Discard and leave" loses unsaved work, so it is hidden behind a
 //! "More choices" link (RFC 086) — the safest action stays the easiest.
 //!
-//! The modal overlay (backdrop + centering) is assembled in `App::view()`.
+//! The dialog goes to snora as `AppLayout::dialog` (`App::view`, RFC 110): snora
+//! paints the dim, the card and the centring, so this view is the content only.
 
 use iced::{
-    Color, Element, Length, Padding,
+    Element, Length, Padding,
     widget::{column, container, row, space, text},
 };
 use rust_i18n::t;
@@ -106,30 +107,5 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
         .spacing(tokens.spacing.lg)
         .width(Length::Fixed(420.0));
 
-    container(body)
-        .padding(Padding::from([tokens.spacing.xl, tokens.spacing.xxl]))
-        .style(move |_theme| dialog_style(tokens))
-        .into()
-}
-
-fn dialog_style(tokens: &Tokens) -> container::Style {
-    container::Style {
-        background: Some(iced::Background::Color(crate::style::to_iced(
-            tokens.palette.surface_raised,
-        ))),
-        border: iced::Border {
-            color: crate::style::to_iced(tokens.palette.border),
-            width: 1.0,
-            radius: iced::border::Radius::from(8.0),
-        },
-        shadow: iced::Shadow {
-            color: Color {
-                a: 0.18,
-                ..Color::BLACK
-            },
-            offset: iced::Vector { x: 0.0, y: 4.0 },
-            blur_radius: 16.0,
-        },
-        ..Default::default()
-    }
+    body.into()
 }

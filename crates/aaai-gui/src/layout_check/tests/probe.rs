@@ -233,9 +233,14 @@ fn wheel_to_end(sim: &mut Simulator<'_, Message>, at: Point) {
     })]);
 }
 
+/// Assertion 2: every scrollable whose content overflows can be scrolled to
+/// its end by the wheel. `covered` is the bounds of scrollables a dialog sits
+/// on top of: **the page behind a modal is unreachable by design** (snora's
+/// dim contains the pointer, RFC 110 §3a), so those are not asserted.
 pub(super) fn scroll_findings<'a>(
     make: impl Fn() -> Simulator<'a, Message>,
     seen: &[Seen],
+    covered: &[Rectangle],
 ) -> Vec<Finding> {
     let scrollables: Vec<&Seen> = seen
         .iter()
@@ -246,6 +251,14 @@ pub(super) fn scroll_findings<'a>(
         let Kind::Scrollable { content, .. } = s.kind else {
             continue;
         };
+        if covered.iter().any(|c| {
+            (c.x - s.bounds.x).abs() < 0.5
+                && (c.y - s.bounds.y).abs() < 0.5
+                && (c.width - s.bounds.width).abs() < 0.5
+                && (c.height - s.bounds.height).abs() < 0.5
+        }) {
+            continue;
+        }
         let (h, v) = overflow_axes(s.bounds, content);
         let Some(over) = s.visible else { continue };
         if !(h || v) {
@@ -408,6 +421,7 @@ mod scroll_tests {
         scroll_findings(
             || Simulator::with_size(Settings::default(), SIZE, view()),
             &seen,
+            &[],
         )
     }
 

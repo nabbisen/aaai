@@ -1,10 +1,10 @@
 //! Settings dialog view (RFC 036).
 //!
-//! Builds the dialog box content.  The modal overlay (backdrop + centering)
-//! is assembled in `App::view()` using `iced::widget::stack!`.
+//! Builds the dialog's content. The dialog goes to snora as `AppLayout::dialog`
+//! (`App::view`, RFC 110): snora paints the dim, the card and the centring.
 
 use iced::{
-    Color, Element, Length, Padding,
+    Element, Length, Padding,
     widget::{column, container, row, scrollable, space, text, text_input},
 };
 use rust_i18n::t;
@@ -22,23 +22,25 @@ pub fn view<'a>(
     locale: &'a str,
     tokens: &'a snora::design::Tokens,
     open_select: Option<SelectId>,
+    window: iced::Size,
 ) -> Element<'a, Message> {
     // The dialog is as tall as its content, up to the window: past that the
     // sections scroll and the title and the Save / Cancel row stay put. Every
     // control is at least `targets.min` (44 px) high, so the content is tall,
     // and at 800 x 550 a fixed column starved the last row — Save and Cancel —
     // of any room at all (RFC 106 Unit B, B1).
-    iced::widget::responsive(move |window| {
-        iced::widget::center(dialog(
-            draft,
-            locale,
-            tokens,
-            open_select,
-            scroll_budget(window, tokens),
-        ))
-        .into()
-    })
-    .into()
+    //
+    // The window's size is the application's (`App::window_size`), not a
+    // `responsive`'s: snora's card shrinks to its content, and a `responsive`
+    // is as large as the room it is given, so inside the card it would fill
+    // the window (RFC 110).
+    dialog(
+        draft,
+        locale,
+        tokens,
+        open_select,
+        scroll_budget(window, tokens),
+    )
 }
 
 /// Room for the scrolling part of the dialog in a window of `window` size:
@@ -50,7 +52,8 @@ fn scroll_budget(window: iced::Size, tokens: &snora::design::Tokens) -> f32 {
     let actions = tokens.targets.min;
     let rules = 2.0;
     let gaps = 4.0 * tokens.spacing.lg;
-    let padding = 2.0 * tokens.spacing.xl;
+    // snora's card pads its content by `spacing.lg` on every side.
+    let padding = 2.0 * tokens.spacing.lg;
     let margin = 2.0 * tokens.spacing.lg;
     (window.height - padding - title - actions - rules - gaps - margin)
         .max(2.0 * tokens.targets.min)
@@ -171,6 +174,10 @@ fn dialog<'a>(
             .line_height(tokens.typography.label.line_height),
     )
     .on_press(Message::SettingsIgnoreDirAdd)
+    // It adds a row *before* itself, and a keyboard press must leave focus
+    // here: inside snora's `render` a control that is pressed and whose
+    // surroundings change loses focus unless it says it keeps it (RFC-137).
+    .keeps_focus("settings-add-dir")
     .padding(Padding::from([tokens.spacing.xs, tokens.spacing.sm]))
     .style({
         let t = tokens.clone();
@@ -293,10 +300,7 @@ fn dialog<'a>(
     .spacing(tokens.spacing.lg)
     .width(Length::Fixed(400.0));
 
-    container(body)
-        .padding(Padding::from([tokens.spacing.xl, tokens.spacing.xxl]))
-        .style(move |_theme| dialog_style(tokens))
-        .into()
+    body.into()
 }
 
 fn separator<'a>(tokens: &snora::design::Tokens) -> Element<'a, Message> {
@@ -309,26 +313,4 @@ fn separator<'a>(tokens: &snora::design::Tokens) -> Element<'a, Message> {
             ..Default::default()
         })
         .into()
-}
-
-fn dialog_style(tokens: &snora::design::Tokens) -> container::Style {
-    container::Style {
-        background: Some(iced::Background::Color(crate::style::to_iced(
-            tokens.palette.surface_raised,
-        ))),
-        border: iced::Border {
-            color: crate::style::to_iced(tokens.palette.border),
-            width: 1.0,
-            radius: iced::border::Radius::from(8.0),
-        },
-        shadow: iced::Shadow {
-            color: Color {
-                a: 0.18,
-                ..Color::BLACK
-            },
-            offset: iced::Vector { x: 0.0, y: 4.0 },
-            blur_radius: 16.0,
-        },
-        ..Default::default()
-    }
 }

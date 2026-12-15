@@ -4,7 +4,7 @@
 //! screen.  The overlay (backdrop + centering) is assembled in `App::view()`.
 
 use iced::{
-    Color, Element, Length, Padding,
+    Element, Length, Padding,
     widget::{column, container, row, text},
 };
 use rust_i18n::t;
@@ -107,30 +107,5 @@ pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
         .spacing(tokens.spacing.sm)
         .width(Length::Fixed(380.0));
 
-    container(body)
-        .padding(Padding::from([tokens.spacing.xl, tokens.spacing.xxl]))
-        .style(move |_theme| dialog_style(tokens))
-        .into()
-}
-
-fn dialog_style(tokens: &Tokens) -> container::Style {
-    container::Style {
-        background: Some(iced::Background::Color(crate::style::to_iced(
-            tokens.palette.surface_raised,
-        ))),
-        border: iced::Border {
-            color: crate::style::to_iced(tokens.palette.border),
-            width: 1.0,
-            radius: iced::border::Radius::from(8.0),
-        },
-        shadow: iced::Shadow {
-            color: Color {
-                a: 0.18,
-                ..Color::BLACK
-            },
-            offset: iced::Vector { x: 0.0, y: 4.0 },
-            blur_radius: 16.0,
-        },
-        ..Default::default()
-    }
+    body.into()
 }

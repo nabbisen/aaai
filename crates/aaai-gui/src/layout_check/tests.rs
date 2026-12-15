@@ -79,6 +79,7 @@ fn check_cell(cell: &Cell) -> Vec<Finding> {
     let mut app = cell.scene.build(cell.lang, cell.theme.1);
     (cell.text.apply)(&mut app);
     let size = cell.window.1;
+    app.window_size = size; // the runtime tells the app (RFC 110)
 
     let mut sim = simulator(&app, size);
     let seen = probe::collect(&mut sim);
@@ -86,8 +87,28 @@ fn check_cell(cell: &Cell) -> Vec<Finding> {
 
     let mut findings = probe::label_findings(&seen, size);
 
-    // Assertion 2.
-    findings.extend(probe::scroll_findings(|| simulator(&app, size), &seen));
+    // Assertion 2. Under a dialog the page's own scrollables are covered by
+    // snora's dim, which contains the pointer: they are the page-only scene's.
+    let covered: Vec<iced::Rectangle> = if matches!(
+        cell.scene,
+        Scene::SettingsDialog | Scene::HelpOverlay | Scene::UnsavedChangesDialog
+    ) {
+        let mut page = Scene::MainDashboard.build(cell.lang, cell.theme.1);
+        page.window_size = size;
+        let mut sim = simulator(&page, size);
+        probe::collect(&mut sim)
+            .into_iter()
+            .filter(|s| matches!(s.kind, probe::Kind::Scrollable { .. }))
+            .map(|s| s.bounds)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    findings.extend(probe::scroll_findings(
+        || simulator(&app, size),
+        &seen,
+        &covered,
+    ));
     findings.sort();
     findings
 }
@@ -140,7 +161,8 @@ fn dump_one_cell() {
         .into_iter()
         .find(|c| c.id() == want)
         .expect("no such cell");
-    let app = cell.scene.build(cell.lang, cell.theme.1);
+    let mut app = cell.scene.build(cell.lang, cell.theme.1);
+    app.window_size = cell.window.1;
     let mut sim = simulator(&app, cell.window.1);
     for s in probe::collect(&mut sim) {
         match &s.kind {
@@ -252,7 +274,8 @@ fn the_coach_dismiss_button_keeps_its_label() {
             .find(|c| c.id() == id)
             .expect("the coach cell exists");
         let findings = check_cell(&cell);
-        let app = cell.scene.build(cell.lang, cell.theme.1);
+        let mut app = cell.scene.build(cell.lang, cell.theme.1);
+        app.window_size = cell.window.1;
         let mut sim = simulator(&app, cell.window.1);
         let widths: Vec<f32> = probe::collect(&mut sim)
             .iter()

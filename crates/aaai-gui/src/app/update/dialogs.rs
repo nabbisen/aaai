@@ -1,3 +1,4 @@
+use super::super::view::Modal;
 use super::super::*;
 
 impl App {
@@ -25,9 +26,11 @@ impl App {
         self.locale = code;
     }
 
-    pub(in crate::app) fn nav_guard_cancel(&mut self) {
+    /// Close the unsaved-changes dialog and put the focus back on "← Open".
+    pub(in crate::app) fn nav_guard_cancel(&mut self) -> Task<Message> {
         self.nav_guard_open = false;
         self.nav_guard_show_discard = false;
+        iced::widget::operation::focus(crate::views::main_view::OPEN_BUTTON_ID)
     }
 
     pub(in crate::app) fn nav_guard_reveal_discard(&mut self) {
@@ -86,25 +89,26 @@ impl App {
         Task::none()
     }
 
-    pub(in crate::app) fn toggle_help(&mut self) {
-        self.help_open = !self.help_open;
-    }
-
-    pub(in crate::app) fn close_help(&mut self) {
-        self.help_open = false;
-    }
-
-    pub(in crate::app) fn escape_key(&mut self) {
-        // Prioritise overlay-close before falling through to deselect.
+    pub(in crate::app) fn toggle_help(&mut self) -> Task<Message> {
         if self.help_open {
-            self.help_open = false;
-        } else if self.nav_guard_open {
-            self.nav_guard_open = false;
-        } else if self.settings_open {
-            self.settings_open = false;
+            self.close_help()
         } else {
-            self.selected_index = None;
+            self.help_open = true;
+            Task::none()
         }
+    }
+
+    /// Close Help and put the focus back on the footer's Help button.
+    pub(in crate::app) fn close_help(&mut self) -> Task<Message> {
+        self.help_open = false;
+        iced::widget::operation::focus(super::super::view::HELP_BUTTON_ID)
+    }
+
+    /// Escape on the page: deselect. Escape with a dialog open never reaches
+    /// here — the keyboard table is silent under a dialog and snora's own
+    /// Escape publishes `CloseModals` (RFC 110 §4.1).
+    pub(in crate::app) fn escape_key(&mut self) {
+        self.selected_index = None;
     }
 
     pub(in crate::app) fn toggle_status_legend(&mut self) {
@@ -120,16 +124,20 @@ impl App {
         self.settings_open = true;
     }
 
-    pub(in crate::app) fn close_settings(&mut self) {
+    /// Cancel Settings: revert the live-preview theme, abandon the draft and
+    /// put the focus back on the footer's Settings button.
+    pub(in crate::app) fn close_settings(&mut self) -> Task<Message> {
         // RFC 093 — revert live-preview theme change on cancel.
         let original = self.prefs.theme;
         self.theme = original;
         self.refresh_design_tokens();
         self.settings_open = false;
+        self.open_select = None;
         // draft is abandoned; prefs remain unchanged
+        iced::widget::operation::focus(super::super::view::SETTINGS_BUTTON_ID)
     }
 
-    pub(in crate::app) fn save_settings(&mut self) {
+    pub(in crate::app) fn save_settings(&mut self) -> Task<Message> {
         self.prefs = self.settings_draft.clone();
         // Trim empty entries before saving
         self.prefs
@@ -145,6 +153,8 @@ impl App {
         self.refresh_design_tokens();
         self.persist_prefs();
         self.settings_open = false;
+        self.open_select = None;
+        iced::widget::operation::focus(super::super::view::SETTINGS_BUTTON_ID)
     }
 
     pub(in crate::app) fn settings_language_changed(&mut self, code: String) {
@@ -174,10 +184,17 @@ impl App {
         }
     }
 
-    pub(in crate::app) fn close_modals(&mut self) {
-        // RFC 111 removed the only state this closed (the multi-select
-        // approval sheet). RFC 110 §4.1 makes this the single dismissal
-        // path for the three real overlays instead.
+    /// RFC 110 §4.1 — **the one dismissal path** for the three dialogs. snora
+    /// publishes it for Escape and for a click outside the card; each dialog's
+    /// own Cancel / Close button runs the same handler, so no route to
+    /// "closed" skips its cleanup.
+    pub(in crate::app) fn close_modals(&mut self) -> Task<Message> {
+        match self.open_modal() {
+            Some(Modal::Settings) => self.close_settings(),
+            Some(Modal::Help) => self.close_help(),
+            Some(Modal::NavGuard) => self.nav_guard_cancel(),
+            None => Task::none(),
+        }
     }
 
     pub(in crate::app) fn close_menus(&mut self) {

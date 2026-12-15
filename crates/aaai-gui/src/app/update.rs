@@ -166,7 +166,7 @@ impl App {
             Message::RerunDiffReady(result) => self.rerun_diff_ready(result),
 
             // ── RFC 041: navigation guard ─────────────────────────────
-            Message::NavGuardCancel => self.nav_guard_cancel(),
+            Message::NavGuardCancel => return self.nav_guard_cancel(),
             // RFC 086 — second-step reveal of the data-losing action.
             Message::NavGuardRevealDiscard => self.nav_guard_reveal_discard(),
 
@@ -175,8 +175,8 @@ impl App {
             Message::NavGuardSaveAndLeave => return self.nav_guard_save_and_leave(),
 
             // ── RFC 038: keyboard help overlay ────────────────────────
-            Message::ToggleHelp => self.toggle_help(),
-            Message::CloseHelp => self.close_help(),
+            Message::ToggleHelp => return self.toggle_help(),
+            Message::CloseHelp => return self.close_help(),
             Message::EscapeKey => self.escape_key(),
 
             // RFC 076 — status legend popover ─────────────────────────
@@ -202,8 +202,8 @@ impl App {
 
             // ── RFC 036: Settings dialog ──────────────────────────────
             Message::OpenSettings => self.open_settings(),
-            Message::CloseSettings => self.close_settings(),
-            Message::SaveSettings => self.save_settings(),
+            Message::CloseSettings => return self.close_settings(),
+            Message::SaveSettings => return self.save_settings(),
             Message::SettingsLanguageChanged(code) => self.settings_language_changed(code),
             // RFC 093 — live preview: apply immediately; Cancel will revert.
             Message::SettingsThemeChanged(theme) => self.settings_theme_changed(theme),
@@ -212,10 +212,11 @@ impl App {
             Message::SettingsIgnoreDirRemove(i) => self.settings_ignore_dir_remove(i),
 
             // ── Overlays ──────────────────────────────────────────────
-            Message::CloseModals => self.close_modals(),
+            Message::CloseModals => return self.close_modals(),
             Message::CloseMenus => self.close_menus(),
 
             Message::SystemThemeChanged(mode) => self.system_theme_changed(mode),
+            Message::WindowResized(size) => self.window_size = size,
 
             // ── Toasts ────────────────────────────────────────────────
             Message::DismissToast(id) => self.dismiss_toast(id),

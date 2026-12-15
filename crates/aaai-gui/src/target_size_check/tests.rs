@@ -129,26 +129,10 @@ const fn label(
     e(id, kind, Width::Label { glyphs, keys })
 }
 
-const BACKDROP: &str = "Full-window click-to-dismiss backdrop (`Length::Fill` on both axes behind a modal). \
-It is not a pointer target of a size anyone aims at; the dialog's own Close / Cancel buttons are the \
-targets, and they are registered and asserted individually.";
-
 /// Every interactive widget the scan finds, with how its width is established.
 /// The scan must find exactly these (see `registry_matches_source`).
 const REGISTRY: &[Entry] = &[
     // ── app/view.rs ─────────────────────────────────────────────────────
-    Entry {
-        exempt: Some(BACKDROP),
-        ..e("app/view.rs::view#1", Kind::MouseArea, Width::Fill)
-    },
-    Entry {
-        exempt: Some(BACKDROP),
-        ..e("app/view.rs::view#2", Kind::MouseArea, Width::Fill)
-    },
-    Entry {
-        exempt: Some(BACKDROP),
-        ..e("app/view.rs::view#3", Kind::MouseArea, Width::Fill)
-    },
     label(
         "app/view.rs::view_footer#1",
         Kind::Button,
@@ -794,7 +778,7 @@ fn every_control_reaches_44px() {
     assert!(
         report.trim().is_empty(),
         "{report}\n\
-         known debt: {} control(s); exempt, by reason: {} dependency control(s), {} backdrop(s)",
+         known debt: {} control(s); exempt, by reason: {} dependency control(s), {} registry exemption(s)",
         KNOWN_DEBT.len(),
         EXTERNAL_EXEMPTIONS.len(),
         REGISTRY.iter().filter(|x| x.exempt.is_some()).count(),

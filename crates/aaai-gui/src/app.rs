@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use iced::widget::pane_grid;
 use iced::{Element, Subscription, Task};
-use snora::{AppLayout, Toast, ToastIntent, ToastPosition};
+use snora::{AppLayout, Dialog, Toast, ToastIntent, ToastPosition};
 
 use aaai::{
     AuditDefinition, AuditEngine, AuditResult, AuditStatus, DiffEngine, DiffType, IgnoreRules,
@@ -164,6 +164,9 @@ pub struct App {
     /// RFC 106 Unit B, B2 — the dropdown that is open, if any. A select is
     /// open when the application says so.
     pub open_select: Option<SelectId>,
+    /// The window's size, kept from the runtime's resize events, for the one
+    /// view that has to know it: the Settings dialog's scroll budget (RFC 110).
+    pub window_size: iced::Size,
 
     /// RFC 106 Unit B, B0b — every settings write a test caused, in order. See
     /// [`App::persist_prefs`].
@@ -278,6 +281,7 @@ impl App {
             collapsed_dirs: std::collections::HashSet::new(),
             undo_stack: Vec::new(),
             open_select: None,
+            window_size: iced::Size::new(1280.0, 720.0),
             panes: {
                 let (tree, _) = pane_grid::State::new(PaneKind::FileTree);
                 // We'll rebuild panes in rerun_audit/DiffReady; use placeholder here.

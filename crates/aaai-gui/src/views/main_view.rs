@@ -39,6 +39,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
     .into()
 }
 
+/// The toolbar's "← Open": the control that opens the unsaved-changes dialog.
+/// Closing the dialog focuses it again (RFC 110 §4.2).
+pub(crate) const OPEN_BUTTON_ID: &str = "toolbar-open";
+
 // ── Toolbar ──────────────────────────────────────────────────────────────────
 
 fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
@@ -52,8 +56,12 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
     //  • Undo moved here from the filter bar (where it was semantically wrong).
     //  • Icon glyphs clarified: Save = ↓, Open = ←, Export = ↑, Undo = ↩
 
-    let toolbar_btn = |icon: &'a str, label: String, msg: Message| -> Element<'a, Message> {
-        snora::design::control(
+    let toolbar_btn = |icon: &'a str,
+                       label: String,
+                       msg: Message,
+                       id: Option<&'static str>|
+     -> Element<'a, Message> {
+        let mut button = snora::design::control(
             &app.design_tokens,
             row![
                 text(icon)
@@ -70,23 +78,43 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
         .padding(Padding::from([
             app.design_tokens.spacing.md,
             app.design_tokens.spacing.lg,
-        ]))
-        .into()
+        ]));
+        if let Some(id) = id {
+            button = button.id(id);
+        }
+        button.into()
     };
 
-    let open_btn = toolbar_btn("←", t!("toolbar.open").to_string(), Message::BackToOpening);
-    let save_btn = toolbar_btn("↓", t!("toolbar.save").to_string(), Message::SaveDefinition);
+    let open_btn = toolbar_btn(
+        "←",
+        t!("toolbar.open").to_string(),
+        Message::BackToOpening,
+        Some(OPEN_BUTTON_ID),
+    );
+    let save_btn = toolbar_btn(
+        "↓",
+        t!("toolbar.save").to_string(),
+        Message::SaveDefinition,
+        None,
+    );
     let run_btn = toolbar_btn(
         "▶",
         t!("toolbar.run_audit").to_string(),
         Message::RerunAudit,
+        None,
     );
     let report_btn = toolbar_btn(
         "↑",
         t!("toolbar.report_output").to_string(),
         Message::ExportReport,
+        None,
     );
-    let undo_btn = toolbar_btn("↩", t!("toolbar.undo").to_string(), Message::UndoApproval);
+    let undo_btn = toolbar_btn(
+        "↩",
+        t!("toolbar.undo").to_string(),
+        Message::UndoApproval,
+        None,
+    );
 
     let save_mark_text = app
         .last_saved_at

@@ -1,5 +1,18 @@
 use super::*;
 
+/// The ids of the controls that open the dialogs. Closing a dialog focuses its
+/// opener again (RFC 110 §4.2): a keyboard user lands where they were.
+pub(crate) const HELP_BUTTON_ID: &str = "footer-help";
+pub(crate) const SETTINGS_BUTTON_ID: &str = "footer-settings";
+
+/// The three dialogs, in the order `App::open_modal` tests them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Modal {
+    Settings,
+    Help,
+    NavGuard,
+}
+
 impl App {
     pub(crate) fn view(&self) -> Element<'_, Message> {
         let body = match self.screen {
@@ -9,124 +22,63 @@ impl App {
 
         let footer = self.view_footer();
 
-        let layout = AppLayout::new(body)
+        let mut layout = AppLayout::new(body)
             .footer(footer)
             .toasts(self.toasts.clone())
             .toast_position(ToastPosition::BottomEnd)
             .on_close_modals(Message::CloseModals)
             .on_close_menus(Message::CloseMenus);
 
+        // RFC 110 §4 — the dialog is a layer of snora's layout, not a `stack!`
+        // of ours: snora paints the preset-aware dim and the token-styled
+        // card, contains the pointer, takes the page out of Tab order and
+        // answers Escape and an outside click with `CloseModals`.
+        if let Some(content) = self.modal_content() {
+            layout = layout.dialog(Dialog::new(content));
+        }
+
         // RFC 110 §0.1 — the design path: token-styled dim, dialog card and
         // toasts. The unstyled `snora::render` paints no card at all.
-        let base: Element<'_, Message> = snora::design::render(layout, &self.design_tokens);
+        snora::design::render(layout, &self.design_tokens)
+    }
 
-        // RFC 036 — Settings dialog modal overlay
+    /// Which dialog is open, if any. **The one place that decides precedence**
+    /// (RFC 110 §4.1): Settings, then Help, then the navigation guard, the last
+    /// two only on Main, where they can be opened. The layout holds one dialog
+    /// slot, and the three are mutually exclusive by construction.
+    pub(super) fn open_modal(&self) -> Option<Modal> {
         if self.settings_open {
-            use iced::widget::{container, mouse_area, stack};
-            use iced::{Color, Length};
+            Some(Modal::Settings)
+        } else if matches!(self.screen, Screen::Main) && self.help_open {
+            Some(Modal::Help)
+        } else if matches!(self.screen, Screen::Main) && self.nav_guard_open {
+            Some(Modal::NavGuard)
+        } else {
+            None
+        }
+    }
 
-            let backdrop = mouse_area(
-                container(
-                    iced::widget::space()
-                        .width(Length::Fill)
-                        .height(Length::Fill),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(|_| container::Style {
-                    background: Some(iced::Background::Color(Color {
-                        r: 0.0,
-                        g: 0.0,
-                        b: 0.0,
-                        a: 0.35,
-                    })),
-                    ..Default::default()
-                }),
-            )
-            .on_press(Message::CloseSettings);
-
-            let dialog = iced::widget::center(crate::views::settings_dialog::view(
+    /// The content of the open dialog, for `AppLayout::dialog`.
+    fn modal_content(&self) -> Option<Element<'_, Message>> {
+        Some(match self.open_modal()? {
+            Modal::Settings => crate::views::settings_dialog::view(
                 &self.settings_draft,
                 &self.locale,
                 &self.design_tokens,
                 self.open_select,
-            ));
-
-            stack![base, backdrop, dialog].into()
-
-        // RFC 038 — Keyboard help overlay (only on Main screen)
-        } else if self.help_open && matches!(self.screen, Screen::Main) {
-            use iced::widget::{container, mouse_area, stack};
-            use iced::{Color, Length};
-
-            let backdrop = mouse_area(
-                container(
-                    iced::widget::space()
-                        .width(Length::Fill)
-                        .height(Length::Fill),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(|_| container::Style {
-                    background: Some(iced::Background::Color(Color {
-                        r: 0.0,
-                        g: 0.0,
-                        b: 0.0,
-                        a: 0.35,
-                    })),
-                    ..Default::default()
-                }),
-            )
-            .on_press(Message::CloseHelp);
-
-            let dialog =
-                iced::widget::center(crate::views::help_overlay::view(&self.design_tokens));
-
-            stack![base, backdrop, dialog].into()
-
-        // RFC 041 — Navigation guard (only on Main screen)
-        } else if self.nav_guard_open && matches!(self.screen, Screen::Main) {
-            use iced::widget::{container, mouse_area, stack};
-            use iced::{Color, Length};
-
-            let backdrop = mouse_area(
-                container(
-                    iced::widget::space()
-                        .width(Length::Fill)
-                        .height(Length::Fill),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(|_| container::Style {
-                    background: Some(iced::Background::Color(Color {
-                        r: 0.0,
-                        g: 0.0,
-                        b: 0.0,
-                        a: 0.50,
-                    })),
-                    ..Default::default()
-                }),
-            )
-            .on_press(Message::NavGuardCancel);
-
-            let dialog = iced::widget::center(crate::views::nav_guard::view(
-                self.nav_guard_show_discard,
-                &self.design_tokens,
-            ));
-
-            stack![base, backdrop, dialog].into()
-        } else {
-            base
-        }
+                self.window_size,
+            ),
+            Modal::Help => crate::views::help_overlay::view(&self.design_tokens),
+            Modal::NavGuard => {
+                crate::views::nav_guard::view(self.nav_guard_show_discard, &self.design_tokens)
+            }
+        })
     }
 
-    /// Is any dialog open? The one question the page's keyboard shortcuts and
-    /// the dialogs' composition both ask. Precedence is the one `view` uses:
-    /// Settings, then Help, then the navigation guard (the last two only on
-    /// Main, where they can be opened).
+    /// Is any dialog open? The question the page's keyboard shortcuts ask; the
+    /// answer is `open_modal`'s, so the two cannot disagree.
     pub(crate) fn any_modal_open(&self) -> bool {
-        self.settings_open
-            || (matches!(self.screen, Screen::Main) && (self.help_open || self.nav_guard_open))
+        self.open_modal().is_some()
     }
 
     /// What the keyboard subscription makes of one keyboard event, **now**: the
@@ -156,7 +108,8 @@ impl App {
         // to the high-contrast themes), so each carries a visible text label
         // beside its glyph, a resting border (`btn_secondary`) and 44 px of
         // padding-derived height. The tooltips stay as supplementary help.
-        let footer_btn = |glyph: &'static str,
+        let footer_btn = |id: &'static str,
+                          glyph: &'static str,
                           label: String,
                           tooltip_text: String,
                           msg: Message|
@@ -177,6 +130,7 @@ impl App {
                     .align_y(Center),
                 )
                 .on_press(msg)
+                .id(id)
                 .padding(iced::Padding::from([tokens.spacing.lg, tokens.spacing.lg]))
                 .style({
                     let t = tokens.clone();
@@ -191,6 +145,7 @@ impl App {
         };
 
         let help_btn = footer_btn(
+            HELP_BUTTON_ID,
             "?",
             t!("help.button_label").to_string(),
             t!("help.title").to_string(),
@@ -198,6 +153,7 @@ impl App {
         );
 
         let settings_btn = footer_btn(
+            SETTINGS_BUTTON_ID,
             "⚙",
             t!("settings.button_tooltip").to_string(),
             t!("settings.button_tooltip").to_string(),

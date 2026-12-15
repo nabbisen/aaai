@@ -204,6 +204,10 @@ pub enum Message {
     /// RFC 116 §S2 — the desktop's light/dark mode, at startup and on change.
     SystemThemeChanged(iced::theme::Mode),
 
+    /// The window's size, at startup and on every resize (RFC 110: the
+    /// Settings dialog sizes its scrolling part from it).
+    WindowResized(iced::Size),
+
     // Toasts
     DismissToast(u64),
 

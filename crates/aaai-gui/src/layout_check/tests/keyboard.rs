@@ -12,9 +12,10 @@
 //!
 //! **What the Tab checks cannot see.** A message is delivered to `App::update`
 //! directly (`Message::Traverse`), as the keyboard subscription would; the
-//! subscription's own key table is not run. And a control that is *beneath* a
-//! hand-rolled dialog is still a Tab stop here, as it is in the application:
-//! that is B6, recorded below, not fixed.
+//! subscription's own key table is not run (`modal.rs` runs it). A control
+//! *beneath* a dialog used to be a Tab stop (B6); since RFC 110 snora's dialog
+//! layer takes the page out of the focus order, and
+//! `tab_visits_every_control_once_in_reading_order` asserts there are none.
 
 use super::scenes::{Lang, Scene, THEMES, WINDOWS};
 use super::session::{Control, Session};
@@ -47,13 +48,18 @@ fn named_like(c: &Control, prefix: &str) -> bool {
         .is_some_and(|id| is_named(id) && format!("{id:?}").contains(&format!("\"{prefix}")))
 }
 
-/// How many controls the page itself has, beneath a dialog: the number in the
-/// same cell without the dialog. The dialog's own controls come after them
-/// (the dialog is a later layer of the same tree).
-fn page_controls(lang: Lang, theme: Theme, window: Size) -> usize {
-    Session::new(Scene::MainDashboard.build(lang, theme), window)
-        .controls()
-        .len()
+/// The page's own Tab stops, beneath a dialog: the stops of the same cell
+/// without the dialog. Under a dialog none of them may be a stop (RFC 110).
+fn page_controls(lang: Lang, theme: Theme, window: Size) -> Vec<Control> {
+    Session::new(Scene::MainDashboard.build(lang, theme), window).controls()
+}
+
+/// The same stop: same label, same place.
+fn same_stop(a: &Control, b: &Control) -> bool {
+    a.label == b.label
+        && (a.bounds.x - b.bounds.x).abs() < TOL
+        && (a.bounds.y - b.bounds.y).abs() < TOL
+        && (a.bounds.width - b.bounds.width).abs() < TOL
 }
 
 fn is_dialog(scene: Scene) -> bool {
@@ -179,7 +185,6 @@ fn tab_visits_every_control_once_in_reading_order() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut failures = Vec::new();
     let mut off_screen = std::collections::BTreeMap::<&'static str, usize>::new();
-    let mut page_behind_dialog = 0usize;
     each_cell(|scene, lang, (tn, theme), (wn, window)| {
         let cell = format!("{}/{}/{tn}/{wn}", scene.name(), lang.code());
         let mut s = Session::new(scene.build(lang, theme), window);
@@ -206,22 +211,29 @@ fn tab_visits_every_control_once_in_reading_order() {
             failures.push(format!("{cell}: Tab after the last stop did not leave"));
         }
 
-        // Reading order, within the page and within the dialog on top of it.
-        let split = if is_dialog(scene) {
-            let p = page_controls(lang, theme, window).min(n);
-            page_behind_dialog += p;
-            p
-        } else {
-            n
-        };
+        // RFC 110 — under a dialog the page is out of the Tab order: no stop
+        // of the page behind it is among the dialog's (it used to be 240 of
+        // them across the matrix, B6).
+        if is_dialog(scene) {
+            let page = page_controls(lang, theme, window);
+            let behind = order
+                .iter()
+                .filter(|c| page.iter().any(|p| same_stop(c, p)))
+                .count();
+            if behind > 0 {
+                failures.push(format!(
+                    "{cell}: {behind} Tab stop(s) of the page behind the dialog"
+                ));
+            }
+        }
         // Geometry is compared only for controls that were on screen **before
         // any Tab**: `bounds` are laid out in the scrollable's own, unscrolled
         // space, which is the screen's only where nothing has scrolled. A
         // control that Tab scrolls into view (snora 0.69) is ordered by the
         // tree, which the loop above has already checked.
         let on_screen_at_rest: Vec<bool> = order.iter().map(fully_visible).collect();
-        for (lo, hi) in [(0, split), (split, n)] {
-            let seen: Vec<&Control> = (lo..hi)
+        {
+            let seen: Vec<&Control> = (0..n)
                 .filter(|&i| on_screen_at_rest[i])
                 .map(|i| &visited[i])
                 .collect();
@@ -243,7 +255,6 @@ fn tab_visits_every_control_once_in_reading_order() {
         *worst = (*worst).max(hidden);
     });
     rust_i18n::set_locale("en");
-    eprintln!("controls beneath a dialog that Tab still reaches (B6): {page_behind_dialog}");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     eprintln!("Tab stops not fully on screen, worst cell per scene: {off_screen:?}");
     let got: Vec<(&str, usize)> = off_screen.into_iter().filter(|(_, n)| *n > 0).collect();
@@ -260,15 +271,15 @@ fn tab_visits_every_control_once_in_reading_order() {
 /// It may only shrink. snora 0.69 scrolls a focused control into view (RFC-147)
 /// when the control is inside snora's `render`, which took the Main scenes, the
 /// help overlay and the unsaved-changes dialog from 4 to 13 down to zero
-/// (RFC 106 Unit C, C3: Unit B recorded 4, 4, 13, 9, 2, 9, 4). Two remain:
+/// (RFC 106 Unit C, C3: Unit B recorded 4, 4, 13, 9, 2, 9, 4). One remains:
 ///
 /// - `opening-recent-long-path`, 1: the `×` of the recent-project row has **no
 ///   width** (RFC 115 finding A, in `known_debt.txt`), so no scroll can show it.
-/// - `settings-dialog`, 5: the dialog's own scrolling body (`+ Add directory`,
-///   a `×`, and the ignored-directory boxes) at 800 x 550. Our dialogs are
-///   stacked outside `render`, so no `Inert` wraps them and nothing scrolls the
-///   focus into view. RFC 110 moves them inside; this goes to zero there.
-const HIDDEN_STOPS: &[(&str, usize)] = &[("opening-recent-long-path", 1), ("settings-dialog", 5)];
+///
+/// `settings-dialog`, 5, left this list in RFC 110: the dialog is now inside
+/// snora's `render`, so Tab scrolls its body's controls into view like any
+/// other.
+const HIDDEN_STOPS: &[(&str, usize)] = &[("opening-recent-long-path", 1)];
 
 /// RFC 106 Unit C, C3 (it was Unit B's "recorded, not fixed"): Tab onto a file
 /// -tree row below the fold scrolls the row into view. Before snora 0.69 it
@@ -395,16 +406,10 @@ fn pressing_a_control_keeps_focus_on_it() {
         for lang in Lang::ALL {
             for (wn, window) in WINDOWS {
                 let theme = Theme::Light;
-                // A dialog's page-behind controls are the Main scenes' own.
-                let skip = if is_dialog(scene) {
-                    page_controls(lang, theme, window)
-                } else {
-                    0
-                };
                 let n = Session::new(scene.build(lang, theme), window)
                     .controls()
                     .len();
-                for i in skip..n {
+                for i in 0..n {
                     let mut s = Session::new(scene.build(lang, theme), window);
                     for _ in 0..=i {
                         s.run_known_task(tab());

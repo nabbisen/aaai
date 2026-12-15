@@ -25,16 +25,23 @@ pub(super) fn dnd_sub() -> Subscription<Message> {
 /// table lives here, where a test can call it and the subscription only
 /// forwards (`page_key_event`).
 ///
-/// `any_modal_open` is accepted and **not yet used**: it is RFC 110 step 4,
-/// and the test that says a dialog silences the table (T6) is written red
-/// against this function first.
+/// While a dialog is open (`any_modal_open`, RFC 110 §4.3) the table is silent
+/// except for Tab and Shift+Tab, which move between the dialog's own controls
+/// (snora takes the page out of that order). Every other key, **Escape
+/// included**, is `Noop` here: Escape belongs to snora's dialog layer, which
+/// publishes `CloseModals`, so there is one dismissal path and not two.
 pub(crate) fn page_key_message(
     key: &iced::keyboard::Key,
     modifiers: iced::keyboard::Modifiers,
     any_modal_open: bool,
 ) -> Message {
     use iced::keyboard::{Key, Modifiers, key::Named};
-    let _ = any_modal_open;
+    if any_modal_open {
+        return match key.as_ref() {
+            Key::Named(Named::Tab) => Message::Traverse(key.clone(), modifiers),
+            _ => Message::Noop,
+        };
+    }
     match (key.as_ref(), modifiers) {
         (Key::Character("s"), m) if m.contains(Modifiers::CTRL) => Message::SaveDefinition,
         (Key::Character("r"), m) if m.contains(Modifiers::CTRL) => Message::RerunAudit,
@@ -118,6 +125,10 @@ impl App {
         // RFC 116 §S2 — follow the desktop's light/dark switch.
         let system_theme_sub = iced::system::theme_changes().map(Message::SystemThemeChanged);
 
-        Subscription::batch([kb_sub, dnd_sub(), time_sub, system_theme_sub])
+        // RFC 110 — the window's size, for the Settings dialog.
+        let resize_sub =
+            iced::window::resize_events().map(|(_, size)| Message::WindowResized(size));
+
+        Subscription::batch([kb_sub, dnd_sub(), time_sub, system_theme_sub, resize_sub])
     }
 }
