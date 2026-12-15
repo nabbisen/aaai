@@ -716,3 +716,44 @@ fn t10_a_click_does_not_pass_through_a_dialog_or_its_backdrop() {
     rust_i18n::set_locale("en");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+// ── What changed for a select inside Settings (handoff report item) ───────
+
+/// With Settings' theme drop-down open, ↓ ↑ Home End go to the drop-down. Before
+/// RFC 110 an event the drop-down left `Ignored` also reached the page's key
+/// table, where ↓ and ↑ are `SelectNext` / `SelectPrev`: the file list behind the
+/// dialog moved while the user was choosing a theme. Now the table is silent.
+#[test]
+fn t11_arrow_keys_in_an_open_settings_select_never_reach_the_page_behind() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = Session::new(
+        Scene::SettingsDialog.build(Lang::En, Theme::Light),
+        WINDOWS[1].1,
+    );
+    let _ = s.app.update(Message::SelectOpenChanged(
+        crate::app::SelectId::SettingsTheme,
+        true,
+    ));
+    s.settle();
+    let mut leaked = Vec::new();
+    for key in [
+        Named::ArrowDown,
+        Named::ArrowUp,
+        Named::Home,
+        Named::End,
+        Named::ArrowDown,
+    ] {
+        let msgs = s.press(Key::Named(key), Modifiers::empty());
+        eprintln!("T11 {key:?} -> {msgs:?}");
+        leaked.extend(
+            msgs.iter()
+                .filter(|m| matches!(m, Message::SelectNext | Message::SelectPrev))
+                .map(|m| format!("{key:?} -> {m:?}")),
+        );
+    }
+    rust_i18n::set_locale("en");
+    assert!(
+        leaked.is_empty(),
+        "arrow keys reached the page behind: {leaked:?}"
+    );
+}
