@@ -188,10 +188,6 @@ impl App {
         self.toasts.retain(|t| t.id != id);
     }
 
-    pub(in crate::app) fn toast_tick(&mut self) {
-        self.toast_holds.sweep(&mut self.toasts, Instant::now());
-    }
-
     pub(in crate::app) fn relative_time_tick(&mut self) {
         // No-op at the state level — receiving this message
         // causes iced to re-render, which is enough to refresh

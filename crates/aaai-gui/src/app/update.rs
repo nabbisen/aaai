@@ -219,7 +219,6 @@ impl App {
 
             // ── Toasts ────────────────────────────────────────────────
             Message::DismissToast(id) => self.dismiss_toast(id),
-            Message::ToastTick => self.toast_tick(),
             Message::RelativeTimeTick => self.relative_time_tick(),
         }
         Task::none()

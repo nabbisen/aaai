@@ -143,23 +143,55 @@ fn rfc064_suggest_patterns_empty() {
     assert!(s.is_empty(), "empty path → no suggestions");
 }
 
-/// RFC 116 §S1.2 — since snora 0.54 an error toast stays until it is
-/// dismissed, while any other toast expires after its reading time. Time is
-/// moved forward rather than waited for.
+/// RFC 116 §S1.2 — an error toast stays until it is dismissed, any other
+/// toast goes by itself after its reading time. Since snora 0.70 (RFC-148)
+/// the toast stack owns the clock and publishes each toast's `on_dismiss`, so
+/// this test checks what we hand snora, not the timing: the lifetime each
+/// intent gets, the message that removes a toast, and that the message removes
+/// that toast and no other. snora's own suite tests the clock.
 #[test]
-fn rfc116_error_toasts_stay_and_others_expire_through_holds_sweep() {
+fn rfc116_error_toasts_are_persistent_others_transient_and_dismiss_removes_one() {
+    use snora::ToastLifetime;
+
     let mut app = App::for_test();
     app.push_toast(ToastIntent::Info, "saved", "profile written");
+    app.push_toast(ToastIntent::Success, "done", "report exported");
     app.push_toast(ToastIntent::Error, "failed", "could not save");
+    assert_eq!(app.toasts.len(), 3);
+
+    for t in &app.toasts {
+        match t.intent {
+            ToastIntent::Error => assert_eq!(
+                t.lifetime,
+                ToastLifetime::Persistent,
+                "an error toast must stay until dismissed"
+            ),
+            _ => assert!(
+                matches!(t.lifetime, ToastLifetime::Transient(_)),
+                "a {:?} toast must go by itself",
+                t.intent
+            ),
+        }
+        assert!(
+            matches!(t.on_dismiss, Message::DismissToast(id) if id == t.id),
+            "each toast publishes the message that removes it"
+        );
+    }
+
+    // What snora publishes when a toast's time is up, or its close is pressed.
+    let info_id = app.toasts[0].id;
+    let publish = app.toasts[0].on_dismiss.clone();
+    let _ = app.update(publish);
     assert_eq!(app.toasts.len(), 2);
-
-    let later = Instant::now() + std::time::Duration::from_secs(600);
-    app.toast_holds.sweep(&mut app.toasts, later);
-
-    assert_eq!(app.toasts.len(), 1, "the info toast must have expired");
     assert!(
-        matches!(app.toasts[0].intent, ToastIntent::Error),
-        "the error toast must still be present"
+        app.toasts.iter().all(|t| t.id != info_id),
+        "the dismissed toast is gone"
+    );
+    assert!(
+        app.toasts
+            .iter()
+            .any(|t| matches!(t.intent, ToastIntent::Error)),
+        "the error toast is still there"
     );
 }
 

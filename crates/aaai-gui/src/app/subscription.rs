@@ -20,7 +20,6 @@ pub(super) fn dnd_sub() -> Subscription<Message> {
 
 impl App {
     pub(crate) fn subscription(&self) -> Subscription<Message> {
-        let toast_sub = snora::toast::subscription(&self.toasts, || Message::ToastTick);
         let kb_sub = iced::keyboard::listen().map(|event| {
             use iced::keyboard::{Event as KbEvent, Key, Modifiers};
             match event {
@@ -100,6 +99,6 @@ impl App {
         // RFC 116 §S2 — follow the desktop's light/dark switch.
         let system_theme_sub = iced::system::theme_changes().map(Message::SystemThemeChanged);
 
-        Subscription::batch([toast_sub, kb_sub, dnd_sub(), time_sub, system_theme_sub])
+        Subscription::batch([kb_sub, dnd_sub(), time_sub, system_theme_sub])
     }
 }

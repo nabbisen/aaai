@@ -206,7 +206,6 @@ pub enum Message {
 
     // Toasts
     DismissToast(u64),
-    ToastTick,
 
     /// RFC 021 §3.5 — 30-second wall-clock tick. Used to refresh
     /// "Saved Nm ago" / "Reported Nm ago" relative-time labels. A
