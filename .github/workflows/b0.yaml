@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: b0-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # RFC 102 §5.1 — scopes the platform matrix to pushes that can change its
