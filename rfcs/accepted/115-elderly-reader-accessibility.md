@@ -313,6 +313,12 @@ Folded in, from review-request 087 §7:
   check it at the worst case (Japanese, largest text, 800 × 550). snora's own
   default, `TopEnd`, is the first candidate; check it against the toolbar
   before taking it.
+  **Evidence, 2026-12-15 (review requests 104 and 106):** since RFC 110 the
+  footer's *Help* and *Settings* sit under the same corner. A standing error
+  toast now hides two **controls** as well as a status, and a keyboard user can
+  Tab onto them while they are covered (WCAG 2.4.11, *Focus Not Obscured*). The
+  check therefore asserts that **no interactive control and no status** lies
+  under the toast stack, rather than naming the unresolved count.
 
 **Added 2026-11-30, authorized by the owner the same day — E, F and G,
 found by RFC 106 Unit A's headless layout check. F goes first.**
@@ -348,9 +354,44 @@ found by RFC 106 Unit A's headless layout check. F goes first.**
   the system fonts and does not with the bundled ones, so it left the list
   (review request 095, item 6). G's own check covers it too.
 
+**Added 2026-12-16 — H and I, decided by the architect under the owner's
+delegation of that day** ("review them carefully by yourself with my
+fundamental philosophy").
+
+- **H.** On the Opening screen **with both folders chosen**, each
+  `フォルダを変更` (*Change folder*) button is laid out about 50 px wide and
+  wraps one character per line over the folder's path (review request 097,
+  item 1). The layout matrix never saw it, because **no Opening scene has a
+  folder chosen**. The fix starts in the harness: add that scene to the
+  matrix, so every language, size and theme is checked by the assertions that
+  already exist; its findings go onto the known-debt list and are burned down
+  with the rest. A one-off check for this one button would cover one case of a
+  class. Likely the same squeeze as A and F (text at natural width takes the
+  row), so take the same fix.
+- **I.** The strategy's explanation under *How should aaai check this?* is
+  **English in the Japanese UI.** The text comes from the engine,
+  `AuditStrategy::description()` (`crates/aaai/src/config/definition.rs`),
+  while the strategy's **name** beside it is already translated through the
+  GUI's locale files (`strategy_linematch`, …). UI wording has two homes, and
+  only one of them is translated. **The locale files are the single source of
+  truth for words a user reads:**
+  - add `strategy_<kind>_desc` beside each `strategy_<kind>` in `en.yaml` and
+    `ja.yaml`, and choose the key in the same exhaustive `match` the names use,
+    so a new strategy cannot compile without its text;
+  - **delete `AuditStrategy::description()`.** Its only caller is
+    `views/inspector.rs`. The crate is 0.x, so removing it is allowed; say so in
+    the CHANGELOG;
+  - **test:** for every strategy, in both locales, the inspector shows that
+    locale's text (level 2, one Japanese cell per strategy). The i18n audit
+    job already fails a key missing from `ja.yaml`.
+  Not a layout item, but it is the same reader's problem: a Japanese reader is
+  told how aaai will check the change, in a language they may not read.
+
 Done when the ratchet list is empty and `every_control_reaches_44px` asserts
 the plain rule with no list at all; for E, F and G, when the layout check's
-known-debt list holds none of their lines, and G has its own check.
+known-debt list holds none of their lines, and G has its own check; for H,
+when its scene is in the matrix and none of its lines are on the list; for I,
+when `description()` is gone and its test passes in both locales.
 
 ### S3 — A text-size preference
 
