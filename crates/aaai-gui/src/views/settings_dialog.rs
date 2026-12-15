@@ -13,6 +13,11 @@ use crate::app::{Message, SelectId};
 use aaai::profile::prefs::UserPrefs;
 use snora::LayoutDirection;
 
+/// The id of the dialog's first control, the theme drop-down. `App` focuses it
+/// when the dialog opens, so the landing spot is named and not whatever sat at
+/// the opener's position (RFC 110, review 106 item 5).
+pub const FIRST_FOCUS_ID: &str = "settings-theme";
+
 /// Build the settings dialog box (without the backdrop overlay).
 ///
 /// `draft` is the mutable copy being edited; `locale` is the *currently active*
@@ -274,6 +279,7 @@ fn dialog<'a>(
         },
         LayoutDirection::Ltr,
     )
+    .id(iced::widget::Id::new(FIRST_FOCUS_ID))
     .opened(open_select == Some(SelectId::SettingsTheme))
     .on_open_change(|open| Message::SelectOpenChanged(SelectId::SettingsTheme, open));
 

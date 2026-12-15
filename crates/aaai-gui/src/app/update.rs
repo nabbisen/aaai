@@ -201,7 +201,7 @@ impl App {
             Message::RevertSelectedEntry => return self.revert_selected_entry(),
 
             // ── RFC 036: Settings dialog ──────────────────────────────
-            Message::OpenSettings => self.open_settings(),
+            Message::OpenSettings => return self.open_settings(),
             Message::CloseSettings => return self.close_settings(),
             Message::SaveSettings => return self.save_settings(),
             Message::SettingsLanguageChanged(code) => self.settings_language_changed(code),

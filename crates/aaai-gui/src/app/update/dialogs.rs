@@ -94,7 +94,8 @@ impl App {
             self.close_help()
         } else {
             self.help_open = true;
-            Task::none()
+            // The task runs on the new view, where Close exists (RFC 110).
+            iced::widget::operation::focus(crate::views::help_overlay::FIRST_FOCUS_ID)
         }
     }
 
@@ -119,9 +120,11 @@ impl App {
         self.coach_dismissed = true;
     }
 
-    pub(in crate::app) fn open_settings(&mut self) {
+    pub(in crate::app) fn open_settings(&mut self) -> Task<Message> {
         self.settings_draft = self.prefs.clone();
         self.settings_open = true;
+        // Open on the first control by name, not by the opener's position.
+        iced::widget::operation::focus(crate::views::settings_dialog::FIRST_FOCUS_ID)
     }
 
     /// Cancel Settings: revert the live-preview theme, abandon the draft and

@@ -757,3 +757,31 @@ fn t11_arrow_keys_in_an_open_settings_select_never_reach_the_page_behind() {
         "arrow keys reached the page behind: {leaked:?}"
     );
 }
+
+// ── T12 — review 106 item 5: a dialog names its first focus ───────────────
+
+/// Settings opens on its first control (the theme drop-down) and Help on
+/// *Close*, each by a named id and a focus task, as the unsaved-changes dialog
+/// does for *Stay here* (B4). iced carries focus over **by position**, so
+/// without a task the landing spot is whatever sits where the opener was
+/// (Settings opened with the ring on *Cancel*).
+#[test]
+fn t12_a_dialog_opens_on_its_named_first_control() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut failures = Vec::new();
+    for (opener, first) in [("Settings", "Light"), ("Help", "Close")] {
+        for (wn, window) in WINDOWS {
+            let mut s = Session::new(Scene::MainDashboard.build(Lang::En, Theme::Light), window);
+            tab_to(&mut s, opener);
+            press_enter_and_run(&mut s);
+            let now = s.focused().map(|c| c.label);
+            if !now.as_deref().is_some_and(|l| l.contains(first)) {
+                failures.push(format!(
+                    "{opener}/{wn}: opened with focus on {now:?}, want the {first:?} control"
+                ));
+            }
+        }
+    }
+    rust_i18n::set_locale("en");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

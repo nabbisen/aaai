@@ -12,6 +12,10 @@ use rust_i18n::t;
 use crate::app::Message;
 use snora::design::Tokens;
 
+/// The id of *Close*, the overlay's one control. `App` focuses it when the
+/// overlay opens (RFC 110, review 106 item 5).
+pub const FIRST_FOCUS_ID: &str = "help-close";
+
 /// Build the help dialog box (without the backdrop overlay).
 pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
     let title = text(t!("help.title").to_string())
@@ -96,6 +100,7 @@ pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
             .line_height(tokens.typography.label.line_height),
     )
     .on_press(Message::CloseHelp)
+    .id(FIRST_FOCUS_ID)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]));
 
     let body = column![title, separator, header,]
