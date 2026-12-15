@@ -342,7 +342,7 @@ impl App {
 mod message;
 pub use message::Message;
 
-mod subscription;
+pub(crate) mod subscription;
 mod toast;
 mod update;
 mod view;

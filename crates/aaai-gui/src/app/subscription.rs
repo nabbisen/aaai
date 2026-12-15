@@ -73,8 +73,9 @@ pub(crate) fn page_key_message(
     }
 }
 
-/// The subscription's mapping of one keyboard event. A plain function and not
-/// a closure, because iced identifies a mapped subscription by the function.
+/// The subscription's mapping of one keyboard event, **with no dialog open**.
+/// A plain function and not a closure, because iced identifies a mapped
+/// subscription by the function (and rejects a closure that captures).
 pub(crate) fn page_key_event(event: iced::keyboard::Event) -> Message {
     match event {
         iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
@@ -84,9 +85,26 @@ pub(crate) fn page_key_event(event: iced::keyboard::Event) -> Message {
     }
 }
 
+/// The same, **while a dialog is open**. A second function, because the
+/// subscription must pick between two (see `App::subscription`).
+pub(crate) fn modal_key_event(event: iced::keyboard::Event) -> Message {
+    match event {
+        iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+            page_key_message(&key, modifiers, true)
+        }
+        _ => Message::Noop,
+    }
+}
+
 impl App {
     pub(crate) fn subscription(&self) -> Subscription<Message> {
-        let kb_sub = iced::keyboard::listen().map(page_key_event);
+        // Which table listens depends on whether a dialog is open, and iced
+        // rejects a closure that captures, so it is one of two functions.
+        let kb_sub = if self.any_modal_open() {
+            iced::keyboard::listen().map(modal_key_event)
+        } else {
+            iced::keyboard::listen().map(page_key_event)
+        };
         // RFC 021 §3.5 — 30-second wall-clock tick. Only enabled when at
         // least one timestamp is present, so we don't burn CPU re-rendering
         // until the user has actually saved or exported once.

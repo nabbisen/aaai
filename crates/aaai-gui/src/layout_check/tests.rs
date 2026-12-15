@@ -4,6 +4,7 @@
 mod debt;
 mod fonts;
 mod keyboard;
+mod modal;
 mod probe;
 mod scenes;
 mod session;

@@ -118,6 +118,27 @@ impl App {
         }
     }
 
+    /// Is any dialog open? The one question the page's keyboard shortcuts and
+    /// the dialogs' composition both ask. Precedence is the one `view` uses:
+    /// Settings, then Help, then the navigation guard (the last two only on
+    /// Main, where they can be opened).
+    pub(crate) fn any_modal_open(&self) -> bool {
+        self.settings_open
+            || (matches!(self.screen, Screen::Main) && (self.help_open || self.nav_guard_open))
+    }
+
+    /// What the keyboard subscription makes of one keyboard event, **now**: the
+    /// table `subscription` listens with. Exists so a test asks the same
+    /// question the subscription answers.
+    #[cfg(test)]
+    pub(crate) fn subscription_key_event(&self, event: iced::keyboard::Event) -> Message {
+        if self.any_modal_open() {
+            subscription::modal_key_event(event)
+        } else {
+            subscription::page_key_event(event)
+        }
+    }
+
     pub(in crate::app) fn view_footer(&self) -> Element<'_, Message> {
         use iced::widget::tooltip::Position;
         use iced::{

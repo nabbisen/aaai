@@ -117,6 +117,98 @@ impl Session {
         messages
     }
 
+    /// Press `key` with `modifiers` as the window would deliver it, and return
+    /// what the application receives (RFC 110 §0.9 rows 12 and 13).
+    ///
+    /// Two routes, as in the real runtime: the interface's widgets see the key
+    /// first (a snora `OnEscape`, a focused control), and **only an event they
+    /// left `Ignored`** reaches the keyboard subscription
+    /// (`iced::keyboard::listen` filters on exactly that), whose key table then
+    /// maps it. Both routes' messages are returned, widgets first.
+    pub(super) fn press(
+        &mut self,
+        key: iced::keyboard::Key,
+        modifiers: iced::keyboard::Modifiers,
+    ) -> Vec<Message> {
+        use iced::keyboard::Event as Kb;
+        let pressed = Kb::KeyPressed {
+            key: key.clone(),
+            modified_key: key.clone(),
+            physical_key: iced::keyboard::key::Physical::Unidentified(
+                iced::keyboard::key::NativeCode::Unidentified,
+            ),
+            location: iced::keyboard::Location::Standard,
+            modifiers,
+            repeat: false,
+            text: None,
+        };
+        let events = [Event::Keyboard(pressed.clone())];
+        let mut messages = Vec::new();
+        let statuses = self.with_ui(|ui, r| {
+            ui.update(
+                &events,
+                mouse::Cursor::Unavailable,
+                r,
+                &mut clipboard::Null,
+                &mut messages,
+            )
+            .1
+        });
+        if statuses
+            .iter()
+            .all(|s| matches!(s, iced::event::Status::Ignored))
+        {
+            messages.push(self.app.subscription_key_event(pressed));
+        }
+        messages
+    }
+
+    /// A left click at `at`, into the interface; what it published.
+    pub(super) fn click_at(&mut self, at: iced::Point) -> Vec<Message> {
+        let events: Vec<Event> = simulator::click().collect();
+        let mut messages = Vec::new();
+        self.with_ui(|ui, r| {
+            let _ = ui.update(
+                &events,
+                mouse::Cursor::Available(at),
+                r,
+                &mut clipboard::Null,
+                &mut messages,
+            );
+        });
+        messages
+    }
+
+    /// Every widget id the tree names, as `Debug` strings, with its bounds:
+    /// containers, focus targets, scrollables, texts, text inputs.
+    pub(super) fn named(&mut self) -> Vec<(String, Rectangle)> {
+        struct Ids(Arc<Mutex<Vec<(String, Rectangle)>>>);
+        impl iced_test::Selector for Ids {
+            type Output = ();
+            fn select(&mut self, c: Candidate<'_>) -> Option<()> {
+                let (id, bounds) = match c {
+                    Candidate::Container { id, bounds, .. }
+                    | Candidate::Focusable { id, bounds, .. }
+                    | Candidate::Scrollable { id, bounds, .. }
+                    | Candidate::TextInput { id, bounds, .. }
+                    | Candidate::Text { id, bounds, .. }
+                    | Candidate::Custom { id, bounds, .. } => (id, bounds),
+                };
+                if let Some(id) = id {
+                    self.0.lock().unwrap().push((format!("{id:?}"), bounds));
+                }
+                None
+            }
+            fn description(&self) -> String {
+                "every named widget".into()
+            }
+        }
+        let out: Arc<Mutex<Vec<(String, Rectangle)>>> = Arc::default();
+        let mut op = <Ids as iced_test::Selector>::find(Ids(out.clone()));
+        self.with_ui(|ui, r| ui.operate(r, &mut widget::operation::black_box(&mut op)));
+        out.lock().unwrap().clone()
+    }
+
     /// Give the app its messages, one by one, **dropping every task they
     /// return unpolled**, then let the interface settle on the new state.
     pub(super) fn deliver(&mut self, messages: Vec<Message>) {
