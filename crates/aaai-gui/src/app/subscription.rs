@@ -18,74 +18,75 @@ pub(super) fn dnd_sub() -> Subscription<Message> {
     })
 }
 
+/// What a key press means to the page: the whole key table, as a plain
+/// function of the key, the modifiers and whether any dialog is open.
+///
+/// RFC 110 §0.9 row 12: the subscription closure cannot capture state, so the
+/// table lives here, where a test can call it and the subscription only
+/// forwards (`page_key_event`).
+///
+/// `any_modal_open` is accepted and **not yet used**: it is RFC 110 step 4,
+/// and the test that says a dialog silences the table (T6) is written red
+/// against this function first.
+pub(crate) fn page_key_message(
+    key: &iced::keyboard::Key,
+    modifiers: iced::keyboard::Modifiers,
+    any_modal_open: bool,
+) -> Message {
+    use iced::keyboard::{Key, Modifiers, key::Named};
+    let _ = any_modal_open;
+    match (key.as_ref(), modifiers) {
+        (Key::Character("s"), m) if m.contains(Modifiers::CTRL) => Message::SaveDefinition,
+        (Key::Character("r"), m) if m.contains(Modifiers::CTRL) => Message::RerunAudit,
+        (Key::Character("z"), m) if m.contains(Modifiers::CTRL) && m.contains(Modifiers::SHIFT) => {
+            Message::RevertSelectedEntry
+        }
+        (Key::Character("z"), m) if m.contains(Modifiers::CTRL) => Message::UndoApproval,
+        // RFC 005: Ctrl+E → export report
+        (Key::Character("e"), m) if m.contains(Modifiers::CTRL) => Message::ExportReport,
+        (Key::Named(Named::ArrowDown), _) => Message::SelectNext,
+        (Key::Named(Named::ArrowUp), _) => Message::SelectPrev,
+        // RFC 106 Unit B, B3 — Tab and Shift+Tab move between controls,
+        // through snora (iced binds no Tab itself). They used to cycle the
+        // three panes; that moved to F6.
+        (Key::Named(Named::Tab), m) => Message::Traverse(key.clone(), m),
+        // RFC 106 §5 — F6 / Shift+F6 cycle the panes.
+        (Key::Named(Named::F6), m) => match snora::keyboard::cycle_zones(key.clone(), m) {
+            Some(cycle) => Message::CycleZones(cycle),
+            None => Message::Noop,
+        },
+        // RFC 005: / key → focus search
+        (Key::Character("/"), m) if !m.contains(Modifiers::CTRL) && !m.contains(Modifiers::ALT) => {
+            Message::FocusSearch
+        }
+        // RFC 051 — Ctrl+Enter submits approval (the reason text is trimmed in
+        // the handler, so an accidental trailing newline from the
+        // text_editor is harmless).
+        (Key::Named(Named::Enter), m) if m.contains(Modifiers::CTRL) => Message::ApproveAndSave,
+        // Plain Enter is no longer ours (RFC 106 Unit B, B3): it presses the
+        // focused control, which is that control's job.
+        // RFC 038: ? key → toggle keyboard help overlay
+        (Key::Character("?"), _) => Message::ToggleHelp,
+        // Escape — handled via EscapeKey to avoid capturing self in the closure
+        (Key::Named(Named::Escape), _) => Message::EscapeKey,
+        _ => Message::Noop,
+    }
+}
+
+/// The subscription's mapping of one keyboard event. A plain function and not
+/// a closure, because iced identifies a mapped subscription by the function.
+pub(crate) fn page_key_event(event: iced::keyboard::Event) -> Message {
+    match event {
+        iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+            page_key_message(&key, modifiers, false)
+        }
+        _ => Message::Noop,
+    }
+}
+
 impl App {
     pub(crate) fn subscription(&self) -> Subscription<Message> {
-        let kb_sub = iced::keyboard::listen().map(|event| {
-            use iced::keyboard::{Event as KbEvent, Key, Modifiers};
-            match event {
-                KbEvent::KeyPressed { key, modifiers, .. } => {
-                    match (key.as_ref(), modifiers) {
-                        (Key::Character("s"), m) if m.contains(Modifiers::CTRL) => {
-                            Message::SaveDefinition
-                        }
-                        (Key::Character("r"), m) if m.contains(Modifiers::CTRL) => {
-                            Message::RerunAudit
-                        }
-                        (Key::Character("z"), m)
-                            if m.contains(Modifiers::CTRL) && m.contains(Modifiers::SHIFT) =>
-                        {
-                            Message::RevertSelectedEntry
-                        }
-                        (Key::Character("z"), m) if m.contains(Modifiers::CTRL) => {
-                            Message::UndoApproval
-                        }
-                        // RFC 005: Ctrl+E → export report
-                        (Key::Character("e"), m) if m.contains(Modifiers::CTRL) => {
-                            Message::ExportReport
-                        }
-                        (Key::Named(iced::keyboard::key::Named::ArrowDown), _) => {
-                            Message::SelectNext
-                        }
-                        (Key::Named(iced::keyboard::key::Named::ArrowUp), _) => Message::SelectPrev,
-                        // RFC 106 Unit B, B3 — Tab and Shift+Tab move between
-                        // controls, through snora (iced binds no Tab itself).
-                        // They used to cycle the three panes; that moved to F6.
-                        (Key::Named(iced::keyboard::key::Named::Tab), m) => {
-                            Message::Traverse(key, m)
-                        }
-                        // RFC 106 §5 — F6 / Shift+F6 cycle the panes.
-                        (Key::Named(iced::keyboard::key::Named::F6), m) => {
-                            match snora::keyboard::cycle_zones(key, m) {
-                                Some(cycle) => Message::CycleZones(cycle),
-                                None => Message::Noop,
-                            }
-                        }
-                        // RFC 005: / key → focus search
-                        (Key::Character("/"), m)
-                            if !m.contains(Modifiers::CTRL) && !m.contains(Modifiers::ALT) =>
-                        {
-                            Message::FocusSearch
-                        }
-                        // RFC 051 — Ctrl+Enter submits approval (the reason text is
-                        // trimmed in the handler, so an accidental trailing newline
-                        // from the text_editor is harmless).
-                        (Key::Named(iced::keyboard::key::Named::Enter), m)
-                            if m.contains(Modifiers::CTRL) =>
-                        {
-                            Message::ApproveAndSave
-                        }
-                        // Plain Enter is no longer ours (RFC 106 Unit B, B3): it
-                        // presses the focused control, which is that control's job.
-                        // RFC 038: ? key → toggle keyboard help overlay
-                        (Key::Character("?"), _) => Message::ToggleHelp,
-                        // Escape — handled via EscapeKey to avoid capturing self in the closure
-                        (Key::Named(iced::keyboard::key::Named::Escape), _) => Message::EscapeKey,
-                        _ => Message::Noop,
-                    }
-                }
-                _ => Message::Noop,
-            }
-        });
+        let kb_sub = iced::keyboard::listen().map(page_key_event);
         // RFC 021 §3.5 — 30-second wall-clock tick. Only enabled when at
         // least one timestamp is present, so we don't burn CPU re-rendering
         // until the user has actually saved or exported once.
