@@ -656,6 +656,43 @@ fn t10_a_click_does_not_pass_through_a_dialog_or_its_backdrop() {
                     ));
                 }
             }
+            // (a0) A click on the dialog's own title text (inside the card, on
+            // nothing that takes a click) does not dismiss it. On the
+            // hand-rolled overlays it fell through to the backdrop behind
+            // and closed the dialog (seen in a real window, RFC 110 §6 3a).
+            {
+                let title = match scene {
+                    Scene::SettingsDialog => "Settings",
+                    Scene::HelpOverlay => "Keyboard Shortcuts",
+                    _ => "Unsaved Changes",
+                };
+                let mut app = scene.build(Lang::En, Theme::Light);
+                app.window_size = window;
+                let mut sim = super::simulator(&app, window);
+                let found = super::probe::collect(&mut sim)
+                    .into_iter()
+                    .filter(|t| matches!(&t.kind, super::probe::Kind::Text(c) if c == title))
+                    .map(|t| t.bounds)
+                    .min_by(|a, b| a.y.total_cmp(&b.y));
+                drop(sim);
+                match found {
+                    None => failures.push(format!(
+                        "{}/{wn}: the dialog's title {title:?} was not found",
+                        scene.name()
+                    )),
+                    Some(r) => {
+                        let mut s = Session::new(app, window);
+                        let msgs =
+                            s.click_at(Point::new(r.x + r.width / 2.0, r.y + r.height / 2.0));
+                        if msgs.iter().any(|m| !is_noop(m)) {
+                            failures.push(format!(
+                                "{}/{wn}: a click on the dialog's own title published {msgs:?}",
+                                scene.name()
+                            ));
+                        }
+                    }
+                }
+            }
             // (a) A click on the dialog's own padding does not dismiss it.
             let own: Vec<&Control> = dialog_stops
                 .iter()

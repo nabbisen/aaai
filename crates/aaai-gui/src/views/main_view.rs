@@ -125,29 +125,35 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
 
     // RFC 070 — "✓ saved Nm ago" marks stack BELOW their button in a fixed-height
     // sub-column so the row width is stable regardless of mark presence.
-    let save_mark: Element<'_, Message> = match save_mark_text {
-        Some(m) => text(m)
-            .size(app.design_tokens.typography.body_small.size)
-            .line_height(app.design_tokens.typography.body_small.line_height)
-            .color(crate::style::to_iced(app.design_tokens.palette.success))
+    //
+    // Every button gets that sub-column, with or without a mark, and the mark
+    // area is the same height in all of them. The row centres its columns, so
+    // columns of unequal height put their buttons on different lines: Save and
+    // Save report sat above Open, Run and Undo once they had a mark under them.
+    let mark_h = app.design_tokens.typography.body_small.size
+        * app.design_tokens.typography.body_small.line_height;
+    let with_mark = |button: Element<'a, Message>, mark: Option<String>| -> Element<'a, Message> {
+        let mark: Element<'a, Message> = match mark {
+            Some(m) => container(
+                text(m)
+                    .size(app.design_tokens.typography.body_small.size)
+                    .line_height(app.design_tokens.typography.body_small.line_height)
+                    .color(crate::style::to_iced(app.design_tokens.palette.success)),
+            )
+            .height(Length::Fixed(mark_h))
             .into(),
-        None => space().height(Length::Fixed(13.0)).into(),
+            None => space().height(Length::Fixed(mark_h)).into(),
+        };
+        column![button, mark]
+            .spacing(app.design_tokens.spacing.xs)
+            .align_x(iced::Alignment::Center)
+            .into()
     };
-    let save_col = column![save_btn, save_mark]
-        .spacing(app.design_tokens.spacing.xs)
-        .align_x(iced::Alignment::Center);
-
-    let report_mark: Element<'_, Message> = match report_mark_text {
-        Some(m) => text(m)
-            .size(app.design_tokens.typography.body_small.size)
-            .line_height(app.design_tokens.typography.body_small.line_height)
-            .color(crate::style::to_iced(app.design_tokens.palette.success))
-            .into(),
-        None => space().height(Length::Fixed(13.0)).into(),
-    };
-    let report_col = column![report_btn, report_mark]
-        .spacing(app.design_tokens.spacing.xs)
-        .align_x(iced::Alignment::Center);
+    let open_col = with_mark(open_btn, None);
+    let save_col = with_mark(save_btn, save_mark_text);
+    let run_col = with_mark(run_btn, None);
+    let report_col = with_mark(report_btn, report_mark_text);
+    let undo_col = with_mark(undo_btn, None);
 
     // Audit status — compact colored pill: "● PASSED" / "● FAILED"
     let status_element: Element<'_, Message> = if app.audit_dirty && app.is_loading {
@@ -192,11 +198,11 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
 
     container(
         row![
-            open_btn,
+            open_col,
             save_col,
-            run_btn,
+            run_col,
             report_col,
-            undo_btn,
+            undo_col,
             space().width(Length::Fill),
             status_element,
         ]
