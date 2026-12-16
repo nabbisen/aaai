@@ -4,6 +4,13 @@
 Lives in `rfcs/accepted/`; the folder is the source of truth for this state
 (RFC 000).
 
+**Implemented 2026-12-16**, `c71d0a4` … `cb22783` on `main`, CI and B0 green
+(reviews 106 and 107). The three dialogs are snora's dialog layer; the page
+under them is keyboard-inert and its shortcuts are silent, so RISK-009 is
+closed. Each dialog names where focus lands when it opens. Moves to `done/`
+with the next release. **Carried to the next level-3 session:** a real-window
+capture of Settings' first focus, and review 103's rule-editor capture.
+
 **Tracks.** V1 (GUI tokens + contrast). Extends the gate RFC 099 established
 and RFC 108 repaired — see §8.
 
