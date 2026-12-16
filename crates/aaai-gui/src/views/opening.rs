@@ -123,6 +123,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
     } else {
         None
     })
+    // A missing folder puts an error above the button; the button keeps its
+    // focus, named and not by position (RFC 106 Unit B, B5.4; found by RFC 115
+    // §S2b H's scene).
+    .keeps_focus("opening-start")
     .padding(Padding::from([
         app.design_tokens.spacing.md,
         app.design_tokens.spacing.xxl,
