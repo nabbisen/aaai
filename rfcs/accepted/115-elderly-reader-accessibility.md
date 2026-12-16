@@ -339,6 +339,10 @@ found by RFC 106 Unit A's headless layout check. F goes first.**
   usable. The fix is a choice between a layout that adapts to a small window and
   an enforced minimum window size. RFC 115 §S3's larger text makes that choice
   harder, so it is **designed with §S3 in view and measured**, not guessed.
+  **Decided 2026-12-16 (architect, under the owner's delegation): an
+  enforced minimum window, derived from the panes' minimum widths, and the
+  matrix's smallest cell is that minimum.** Design and reasons:
+  `rfcs/handoffs/115-elderly-reader-accessibility/s2b-main.md` §Step 7.
   **Evidence, 2026-12-15 (review request 106, item 1):** at the 300 px width the
   compositor allows, the inspector is a few characters wide and the toolbar clips
   *Save report* and *Undo* off the edge. Below about 600 px the Main screen is
