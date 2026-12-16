@@ -5,8 +5,8 @@
 //! preset × window), except where a check says why it uses fewer:
 //!
 //! 1. `every_tab_stop_is_big_enough` — B5.1, the measured hit area.
-//! 2. `tab_visits_every_control_once_in_reading_order` — B5.2, and the
-//!    hidden-stop count (`HIDDEN_STOPS`); `tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view` — Unit C, C3.
+//! 2. `tab_visits_every_control_once_in_reading_order` — B5.2, and that no
+//!    Tab stop is left out of sight (no exceptions, RFC 115 §S2b); `tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view` — Unit C, C3.
 //! 3. `the_unsaved_changes_dialog_opens_on_stay_here` — B5.3 (and B4).
 //! 4. `pressing_a_control_keeps_focus_on_it` — B5.4.
 //!
@@ -93,10 +93,6 @@ enum Allowed {
     /// with its estimate (RFC 115 §S2b, RFC 116). It is a text field, not a
     /// pointer target a press lands on.
     TextField,
-    /// The control has no width: its container gave it nothing. RFC 115
-    /// finding A on Opening's recent-project row; `known_debt.txt` lists it
-    /// as `collapsed`, and the keyboard reaches a control no one can see.
-    Collapsed,
 }
 
 fn allowed(c: &Control) -> Option<Allowed> {
@@ -105,9 +101,6 @@ fn allowed(c: &Control) -> Option<Allowed> {
     }
     if c.text_field {
         return Some(Allowed::TextField);
-    }
-    if c.bounds.width < 4.0 + TOL {
-        return Some(Allowed::Collapsed);
     }
     None
 }
@@ -146,7 +139,7 @@ fn every_tab_stop_is_big_enough() {
         failures.len(),
         failures.join("\n  ")
     );
-    for a in [Allowed::TextField, Allowed::Collapsed] {
+    for a in [Allowed::TextField] {
         assert!(
             seen.contains_key(&a),
             "{a:?} no longer occurs: delete it from `Allowed` (the ratchet only shrinks)"
@@ -258,28 +251,12 @@ fn tab_visits_every_control_once_in_reading_order() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     eprintln!("Tab stops not fully on screen, worst cell per scene: {off_screen:?}");
     let got: Vec<(&str, usize)> = off_screen.into_iter().filter(|(_, n)| *n > 0).collect();
-    assert_eq!(
-        got, HIDDEN_STOPS,
-        "the number of Tab stops that sit outside their scrollable's viewport changed: \
-         if it went down, lower `HIDDEN_STOPS`; if it went up, a new control lands \
-         out of sight and that is a new finding"
+    assert!(
+        got.is_empty(),
+        "Tab stops sit outside their scrollable's viewport, worst cell per scene: {got:?}. \
+         A control the reader cannot see must not hold focus; there is no list of exceptions"
     );
 }
-
-/// Tab stops that are still outside their scrollable's viewport **after Tab
-/// has focused them**, worst cell per scene; the scenes not listed have none.
-/// It may only shrink. snora 0.69 scrolls a focused control into view (RFC-147)
-/// when the control is inside snora's `render`, which took the Main scenes, the
-/// help overlay and the unsaved-changes dialog from 4 to 13 down to zero
-/// (RFC 106 Unit C, C3: Unit B recorded 4, 4, 13, 9, 2, 9, 4). One remains:
-///
-/// - `opening-recent-long-path`, 1: the `×` of the recent-project row has **no
-///   width** (RFC 115 finding A, in `known_debt.txt`), so no scroll can show it.
-///
-/// `settings-dialog`, 5, left this list in RFC 110: the dialog is now inside
-/// snora's `render`, so Tab scrolls its body's controls into view like any
-/// other.
-const HIDDEN_STOPS: &[(&str, usize)] = &[("opening-recent-long-path", 1)];
 
 /// RFC 106 Unit C, C3 (it was Unit B's "recorded, not fixed"): Tab onto a file
 /// -tree row below the fold scrolls the row into view. Before snora 0.69 it

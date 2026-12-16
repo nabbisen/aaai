@@ -230,27 +230,61 @@ fn every_cell_matches_the_known_debt_and_nothing_else() {
     }
 }
 
-/// §A5 question 2 — the harness sees a label that is clipped. Independent of
-/// the known-debt list: this is the screen RFC 115 finding A was found on, and
-/// it must name `Open` and `×`, the recent project's buttons that get no width.
+/// §A5 question 2 — the harness sees a label that is clipped. RFC 115 finding A
+/// (the recent project's `Open` and `×` laid out with no width) was the screen
+/// that proved it; with A fixed (§S2b step 3), the proof is this synthetic
+/// case, and the fix is held by `every_cell_matches_the_known_debt_and_nothing_else`
+/// (no list) and by the next test.
 #[test]
-fn the_long_path_screen_reports_the_two_collapsed_recent_project_buttons() {
+fn a_label_with_no_width_is_reported_as_collapsed() {
+    use iced::{Rectangle, Size};
+    let zero = probe::Seen {
+        kind: Kind::Text("Open".into()),
+        bounds: Rectangle::new(iced::Point::new(10.0, 10.0), Size::new(0.0, 20.0)),
+        visible: None,
+    };
+    let found = probe::label_findings(&[zero], Size::new(800.0, 550.0));
+    assert!(
+        found
+            .iter()
+            .any(|f| f.defect == probe::Defect::Collapsed && f.label == "Open"),
+        "a zero-width label must be reported; got {found:?}"
+    );
+}
+
+/// RFC 115 finding A, fixed (§S2b step 3): with a long path on the recent
+/// project, `Open` and `×` have width, in every language, preset and size.
+#[test]
+fn the_long_path_screen_keeps_the_recent_project_buttons_readable() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     ensure_tiny_skia();
-    let cell = all_cells()
+    let mut problems = Vec::new();
+    for cell in all_cells()
         .into_iter()
-        .find(|c| c.id() == "opening-recent-long-path/en/light/1280x720/default")
-        .expect("the finding-A cell exists");
-    let found = check_cell(&cell);
-    rust_i18n::set_locale("en");
-    for label in ["Open", "×"] {
-        assert!(
-            found
-                .iter()
-                .any(|f| f.defect == probe::Defect::Collapsed && f.label == label),
-            "expected `{label}` to be reported as collapsed; got {found:?}"
-        );
+        .filter(|c| matches!(c.scene, Scene::OpeningRecentLongPath))
+    {
+        let want: [&str; 2] = match cell.lang {
+            Lang::En => ["Open", "×"],
+            Lang::Ja => ["開く", "×"],
+        };
+        let mut app = cell.scene.build(cell.lang, cell.theme.1);
+        app.window_size = cell.window.1;
+        let mut sim = simulator(&app, cell.window.1);
+        let seen = probe::collect(&mut sim);
+        drop(sim);
+        for label in want {
+            let ok = seen.iter().any(|s| {
+                matches!(&s.kind, Kind::Text(t) if t == label)
+                    && s.bounds.width > 4.0
+                    && s.bounds.height > 4.0
+            });
+            if !ok {
+                problems.push(format!("{}: `{label}` has no width", cell.id()));
+            }
+        }
     }
+    rust_i18n::set_locale("en");
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
 /// RFC 115 §S2b item F — the coach line's dismiss button keeps its label,

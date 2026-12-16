@@ -244,10 +244,12 @@ fn folder_picker_card<'a>(
                 .size(tokens.typography.body_small.size)
                 .line_height(tokens.typography.body_small.line_height)
                 .font(iced::Font::MONOSPACE)
-                .color(crate::style::to_iced(tokens.palette.text_secondary)),
+                .color(crate::style::to_iced(tokens.palette.text_secondary))
+                .width(Length::Fill),
         ]
         .spacing(tokens.spacing.sm)
         .align_y(Center)
+        .width(Length::Fill)
         .into()
     } else {
         row![
@@ -290,7 +292,9 @@ fn folder_picker_card<'a>(
     let body = column![
         card_label,
         space().height(Length::Fixed(8.0)),
-        row![status_line, space().width(Length::Fill), pick_btn,]
+        // RFC 115 §S2b H: the path fills what the button leaves and wraps; the
+        // button keeps its own width.
+        row![status_line, pick_btn,]
             .spacing(tokens.spacing.md)
             .align_y(Center)
             .width(Length::Fill),
@@ -459,7 +463,8 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
         .size(app.design_tokens.typography.body_small.size)
         .line_height(app.design_tokens.typography.body_small.line_height)
         .color(crate::style::to_iced(app.design_tokens.palette.text_muted))
-        .font(iced::Font::MONOSPACE);
+        .font(iced::Font::MONOSPACE)
+        .width(Length::Fill);
         let open_btn = snora::design::control(
             &app.design_tokens,
             text(t!("opening.open_recent").to_string())
@@ -505,8 +510,11 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
 
         let row_el = container(
             row![
-                column![header_row, detail].spacing(app.design_tokens.spacing.xs),
-                space().width(Length::Fill),
+                // RFC 115 §S2b A: the text fills what the buttons leave and
+                // wraps; the buttons keep their own width (as F's coach line).
+                column![header_row, detail]
+                    .spacing(app.design_tokens.spacing.xs)
+                    .width(Length::Fill),
                 open_btn,
                 delete_btn,
             ]
