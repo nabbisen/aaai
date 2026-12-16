@@ -73,40 +73,46 @@ Consecutive small units may batch; a unit is never split across releases.
 | 7 | **Documentation truth** | M6 — product and documentation convergence | D1 |
 | — | *Release-candidate decision* | M7 assembles prior evidence; the owner alone decides whether and when v1.0 follows | R1 |
 
-### Next cut — unit 4 before unit 2a (recorded 2026-10-20)
+### Next cut — `0.44.0` (planned 2026-12-16)
 
-**Unit order is authoritative, and readiness has diverged from it.** Recording
-the divergence rather than quietly reordering, because the order was a
-decision.
+`0.43.0` shipped on 2026-10-20 (unit 4, with unit 2a's delivered half).
+`main` now carries RFC 106 (keyboard operability), RFC 110 (dialogs as
+snora's layer), RFC 116 (snora 0.57 and later, `Theme::System`), RFC 119
+(dependency licence policy), and RFC 115 §S2b in progress. That completes
+unit 2a.
 
-| Unit | Gates | State |
-|---|---|---|
-| 2a — Close the output boundary | S2 | **Blocked.** RFC 104 shipped to `main`; **RFC 106 has not started** |
-| 4 — Supply chain and code quality | C0, C2 | **Nearly ready.** C2 closes with RFC 114; C0 needs owner exception records and no engineering |
+**Order. Each step starts when the one before is on `main` and green.**
 
-`main` carries **32 unreleased commits** since `v0.42.0`, including one
-user-visible security change — a report exported from the GUI is now redacted
-where it was not (RFC 104).
+1. **Finish RFC 115 §S2b** (steps 7 and 4: the minimum window, the 44 px
+   targets). Handoff:
+   `rfcs/handoffs/115-elderly-reader-accessibility/s2b-main.md`.
+2. **RISK-008: third-party licence notices in every release artifact.**
+   Release-blocking for any binary release. The architect designs it, the
+   dev team builds it.
+3. **Housekeeping** (owner's request of 2026-12-16):
+   - **`ROADMAP.md`**: the architect restructures it. Current status and the
+     plan first, short and dated; the history after, condensed and kept. This
+     section is the first thing to go stale, as the section it replaced did.
+   - **`CHANGELOG.md`**: from `0.44.0` on, [Keep a Changelog
+     1.1.0](https://keepachangelog.com/en/1.1.0/): `Added`, `Changed`,
+     `Deprecated`, `Removed`, `Fixed`, `Security`, one or two lines an entry,
+     each naming its RFC for detail. `[Unreleased]` is rewritten to that form
+     at the cut. Released sections stay as they shipped: they are the record,
+     and rewriting them risks errors for little gain.
+   - **A whole-documentation audit**: `README.md`, `docs/src/` (English and
+     Japanese), `RELEASING.md`, `CONTRIBUTING.md`. Every page is checked
+     against the current code and decisions for stale, wrong or duplicated
+     statements, and against the owner's reader paths (new users,
+     intermediate users, maintainers). The dev team sweeps it against the
+     architect's checklist and reports findings. The architect decides each
+     one; the dev team fixes them.
+4. **RFCs to `done/`**: 106, 110, 116, 119, and 115 if §S2b is its last
+   slice before §S3. The threat model's links follow them.
+5. **Cut:** `scripts/bump-version.sh 0.44.0`, tag `0.44.0` (no `v`), watch
+   `release.yaml`, verify the tarball by hand, including the new notice file.
 
-**Recommendation: cut `0.43.0` on unit 4's gates**, carrying whatever `main`
-holds — which includes unit 2a's delivered half. Holding a shipped masking fix
-behind a keyboard feature that has not begun inverts the priority, and unit 2a
-is already half in `main`, so waiting does not keep it whole. This is the
-lesson unit 1 recorded about RFC 099 and the note above this table states.
-
-**Blocking the cut:**
-
-1. RFC 114's `audit-security` correction committed and `ci.yaml` green → **C2**
-2. Owner's C0 exception records for the eight advisories, with
-   `unsafe-libyaml` recorded separately per RFC 113 T7a → **C0**
-3. `CHANGELOG.md` `[Unreleased]` extended for RFC 114 — it covers 104, 111,
-   112, the advisories and the tag-format change, and predates 114
-4. `scripts/bump-version.sh 0.43.0`, then tag **`0.43.0`** — no `v` prefix
-
-**Not blocking:** RFC 113's threat-model document. It closes gate S2, which is
-unit 2a's gate, not unit 4's.
-
-**After the cut:** RFC 106 → unit 2a's remainder → RFC 110 → RFC 101.
+**Not in this cut:** RFC 115 §S3–§S4 (text size), RFC 117 (chrono and
+serde_yaml), RFC 118 (Flathub, which also waits on RISK-008), RFC 101.
 
 Unit 1 is unusually large because it accumulated during the missed-cadence
 window; everything in it is already merged, so it cannot be retroactively

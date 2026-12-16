@@ -152,6 +152,15 @@ matrix, and RFC 099 T8's "800 × 550 usable" is superseded: say so in the
 request. Every Main line on `known_debt.txt` must be gone, including the one
 Japanese line at 1280 × 720 (`左パネルからファイルを選択してください。`).
 
+**The error region is bounded here too (added 2026-12-16, review 110).** Its
+height is unbounded today, so enough errors starve the panes at any size. Give
+the region at most what is left once the panes keep their **derived minimum
+height**: window height − toolbar − bottom bar − that minimum. Beyond that it
+scrolls inside itself. One constant chain, no percentage. Then
+`Scene::measured_at` goes: the two-errors scene is measured at the minimum
+window like every other scene. Test: with five standing errors at the minimum
+window, the panes keep their minimum height and the matrix is clean.
+
 CHANGELOG: the window has a minimum size; toasts' position, if step 5 moved
 them; controls 44 px high.
 
