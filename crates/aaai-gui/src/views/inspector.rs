@@ -269,7 +269,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         t!("inspector.strategy_label").to_string(),
         &app.design_tokens,
     );
-    let strategy_desc = text(ins.strategy.description().to_string())
+    let strategy_desc = text(StrategyKind::from_strategy(&ins.strategy).description())
         .size(app.design_tokens.typography.body_small.size)
         .line_height(app.design_tokens.typography.body_small.line_height)
         .color(crate::style::to_iced(

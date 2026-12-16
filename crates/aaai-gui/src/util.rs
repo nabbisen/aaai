@@ -149,6 +149,20 @@ impl StrategyKind {
         }
         .to_string()
     }
+
+    /// The one-sentence explanation shown under the picker, in the UI language.
+    /// Resolves through `inspector.strategy_{none,checksum,linematch,regex,exact}_desc`;
+    /// the locale files are the only source of UI words (RFC 115 §S2b I).
+    pub fn description(self) -> String {
+        match self {
+            StrategyKind::None => t!("inspector.strategy_none_desc"),
+            StrategyKind::Checksum => t!("inspector.strategy_checksum_desc"),
+            StrategyKind::LineMatch => t!("inspector.strategy_linematch_desc"),
+            StrategyKind::Regex => t!("inspector.strategy_regex_desc"),
+            StrategyKind::Exact => t!("inspector.strategy_exact_desc"),
+        }
+        .to_string()
+    }
 }
 
 #[cfg(test)]

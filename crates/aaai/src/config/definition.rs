@@ -232,26 +232,6 @@ impl AuditStrategy {
         }
     }
 
-    pub fn description(&self) -> &'static str {
-        match self {
-            AuditStrategy::None => {
-                "Only checks that the expected change happened — no content inspection."
-            }
-            AuditStrategy::Checksum { .. } => {
-                "Verifies the file is byte-for-byte identical to when you approved it. Good for images, ZIPs, or any binary."
-            }
-            AuditStrategy::LineMatch { .. } => {
-                "Verifies specific lines were added or removed. Best choice for config file changes."
-            }
-            AuditStrategy::Regex { .. } => {
-                "Verifies changed lines match a text pattern. Good for values that vary by environment (URLs, ports, version numbers)."
-            }
-            AuditStrategy::Exact { .. } => {
-                "Verifies the entire file content matches exactly. Use only for small, critical files."
-            }
-        }
-    }
-
     pub fn validate(&self) -> Result<(), String> {
         match self {
             AuditStrategy::None => Ok(()),

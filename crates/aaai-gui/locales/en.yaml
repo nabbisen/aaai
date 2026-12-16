@@ -69,6 +69,11 @@ inspector:
   strategy_linematch: Specific line changes
   strategy_regex: Text pattern
   strategy_exact: Exact text
+  strategy_none_desc: Only checks that the expected change happened — no content inspection.
+  strategy_checksum_desc: Verifies the file is byte-for-byte identical to when you approved it. Good for images, ZIPs, or any binary.
+  strategy_linematch_desc: Verifies specific lines were added or removed. Best choice for config file changes.
+  strategy_regex_desc: Verifies changed lines match a text pattern. Good for values that vary by environment (URLs, ports, version numbers).
+  strategy_exact_desc: Verifies the entire file content matches exactly. Use only for small, critical files.
   revert_to_pending: Revert to Pending
   advanced_toggle_show: More options
   advanced_toggle_hide: Fewer options

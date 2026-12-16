@@ -6,6 +6,14 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### The explanation of each strategy is in your language
+
+In the Japanese interface, the one-sentence explanation under "How should aaai
+check this?" was English. It now comes from the language files, like every
+other word on screen. The library no longer has `AuditStrategy::description()`:
+it returned English text that no caller could translate, and the GUI was its
+only user. (RFC 115)
+
 ### Dialogs are modal
 
 Settings, Help and the unsaved-changes dialog now stop the page behind them
