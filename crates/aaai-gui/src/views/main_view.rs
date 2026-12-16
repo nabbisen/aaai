@@ -725,6 +725,16 @@ fn build_inspector_panel<'a>(app: &'a App) -> Element<'a, Message> {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+/// The id every file-tree row's status-mark column carries, so the layout
+/// check can find the column (RFC 115 §S2b G).
+pub(crate) const STATUS_MARK_ID: &str = "tree-status-mark";
+
+/// The width of the file-tree row's status-mark column, in logical pixels.
+/// RFC 115 §S2b G: a column that does not depend on the glyph or on the font,
+/// so a few pixels of a user's symbol font cannot decide whether a mark has any
+/// width.
+pub(crate) const STATUS_MARK_W: f32 = 24.0;
+
 // RFC 013: single status icon — symbol + colour only, no text label.
 fn status_icon(
     status: AuditStatus,
@@ -753,11 +763,14 @@ fn status_icon(
             crate::theme::status_color(AuditStatus::Ignored, tokens, is_hc),
         ),
     };
-    text(sym)
-        .size(tokens.typography.label.size)
-        .line_height(tokens.typography.label.line_height)
-        .color(color)
-        .into()
+    container(
+        text(sym)
+            .size(tokens.typography.label.size)
+            .line_height(tokens.typography.label.line_height)
+            .color(color),
+    )
+    .id(iced::widget::Id::new(STATUS_MARK_ID))
+    .into()
 }
 
 // RFC 013: diff-type tag — right-aligned subtle grey symbol.

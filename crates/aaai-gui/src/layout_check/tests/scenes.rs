@@ -73,6 +73,10 @@ pub(super) enum Scene {
     OpeningEmpty,
     /// Opening with a recent project whose paths are long (RFC 115 finding A).
     OpeningRecentLongPath,
+    /// Opening with both folders chosen (RFC 115 §S2b H): each folder's card
+    /// shows its path beside a *Change folder* button. No other scene had a
+    /// folder chosen, so the matrix never saw that state.
+    OpeningFoldersChosen,
     /// Main, an audit result, nothing selected: the Dashboard fills the middle.
     MainDashboard,
     /// Main, a Pending entry selected: diff view and inspector.
@@ -92,9 +96,10 @@ pub(super) enum Scene {
 }
 
 impl Scene {
-    pub(super) const ALL: [Scene; 11] = [
+    pub(super) const ALL: [Scene; 12] = [
         Scene::OpeningEmpty,
         Scene::OpeningRecentLongPath,
+        Scene::OpeningFoldersChosen,
         Scene::MainDashboard,
         Scene::MainPendingSelected,
         Scene::MainLineMatchSelected,
@@ -110,6 +115,7 @@ impl Scene {
         match self {
             Scene::OpeningEmpty => "opening-empty",
             Scene::OpeningRecentLongPath => "opening-recent-long-path",
+            Scene::OpeningFoldersChosen => "opening-folders-chosen",
             Scene::MainDashboard => "main-dashboard",
             Scene::MainPendingSelected => "main-pending-selected",
             Scene::MainLineMatchSelected => "main-linematch-selected",
@@ -149,6 +155,16 @@ impl Scene {
 
         match self {
             Scene::OpeningEmpty | Scene::OpeningRecentLongPath => {}
+            Scene::OpeningFoldersChosen => {
+                // Long enough to take the whole row (finding H was seen with
+                // paths like these), as `long_path_profile` is for finding A.
+                let long = format!(
+                    "/home/reviewer/{}",
+                    "very-long-project-folder-name/".repeat(4)
+                );
+                app.before_path = format!("{long}before");
+                app.after_path = format!("{long}after");
+            }
             Scene::MainDashboard
             | Scene::HelpOverlay
             | Scene::UnsavedChangesDialog
@@ -204,7 +220,7 @@ impl Scene {
         debug_assert!(matches!(
             (self, app.screen),
             (
-                Scene::OpeningEmpty | Scene::OpeningRecentLongPath,
+                Scene::OpeningEmpty | Scene::OpeningRecentLongPath | Scene::OpeningFoldersChosen,
                 Screen::Opening
             ) | (_, Screen::Main)
         ));

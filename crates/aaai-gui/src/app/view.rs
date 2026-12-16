@@ -5,6 +5,11 @@ use super::*;
 pub(crate) const HELP_BUTTON_ID: &str = "footer-help";
 pub(crate) const SETTINGS_BUTTON_ID: &str = "footer-settings";
 
+/// Where toasts stand. RFC 115 §S2b D: a position where a standing error toast
+/// covers no control and no status in the fixed chrome (the toolbar and the
+/// footer); `layout_check/tests/toast.rs` holds that.
+pub(crate) const TOAST_POSITION: ToastPosition = ToastPosition::BottomEnd;
+
 /// The three dialogs, in the order `App::open_modal` tests them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Modal {
@@ -25,7 +30,7 @@ impl App {
         let mut layout = AppLayout::new(body)
             .footer(footer)
             .toasts(self.toasts.clone())
-            .toast_position(ToastPosition::BottomEnd)
+            .toast_position(TOAST_POSITION)
             .on_close_modals(Message::CloseModals)
             .on_close_menus(Message::CloseMenus);
 

@@ -34,6 +34,19 @@ opening-recent-long-path/ja/*/1280x720/default | collapsed | 開く
 opening-recent-long-path/ja/*/800x550/default | collapsed | ×
 opening-recent-long-path/ja/*/800x550/default | collapsed | 開く
 
+# RFC 115 §S2b H, found by review request 097 and added to the matrix on
+# 2026-12-16 (the scene `opening-folders-chosen`). With both folders chosen,
+# each `Change folder` button is laid out with no width beside a long path.
+# Reproduced in every language, preset and window size. §S2b step 3 removes both.
+opening-folders-chosen/en/*/1280x720/default | collapsed | Change folder
+opening-folders-chosen/en/*/1280x720/default | collapsed | Change folder #2
+opening-folders-chosen/en/*/800x550/default | collapsed | Change folder
+opening-folders-chosen/en/*/800x550/default | collapsed | Change folder #2
+opening-folders-chosen/ja/*/1280x720/default | collapsed | フォルダを変更
+opening-folders-chosen/ja/*/1280x720/default | collapsed | フォルダを変更 #2
+opening-folders-chosen/ja/*/800x550/default | collapsed | フォルダを変更
+opening-folders-chosen/ja/*/800x550/default | collapsed | フォルダを変更 #2
+
 # The Main screen with nothing selected, and the layout below it.
 #
 # 800 x 550 — NEW, found by this harness, not in RFC 115 §S2b. The three panes
