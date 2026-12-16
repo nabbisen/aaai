@@ -54,7 +54,7 @@ fn the_inspector_explains_each_strategy_in_the_locale_files_words() {
             if lang == Lang::Ja && want.is_ascii() {
                 failures.push(format!("ja: `{key}` is English: {want:?}"));
             }
-            if !texts.iter().any(|t| *t == want) {
+            if !texts.contains(&want) {
                 failures.push(format!(
                     "{}: {kind:?}: the inspector does not show {want:?}",
                     lang.code()
@@ -66,6 +66,10 @@ fn the_inspector_explains_each_strategy_in_the_locale_files_words() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// What a system face may add to the widest bundled mark before the column
+/// would starve it, in logical pixels.
+const MARK_MARGIN: f32 = 8.0;
+
 /// §S2b G: every file-tree row's status-mark column has the same fixed width,
 /// the named constant, in every Main cell that has a tree. It holds whatever
 /// font the user has, which is why the test needs no font of its own.
@@ -74,6 +78,7 @@ fn every_status_mark_column_has_the_same_fixed_width() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut failures = Vec::new();
     let mut seen_columns = 0;
+    let mut widest = 0.0_f32;
     for scene in [Scene::MainDashboard, Scene::MainPendingSelected] {
         for lang in Lang::ALL {
             for (tn, theme) in THEMES {
@@ -91,8 +96,22 @@ fn every_status_mark_column_has_the_same_fixed_width() {
                             lang.code()
                         ));
                     }
+                    let mut sim = super::simulator(&s.app, window);
+                    let marks: Vec<_> = probe::collect(&mut sim);
+                    drop(sim);
                     for (_, r) in columns {
                         seen_columns += 1;
+                        // The column is wider than the widest mark the bundled
+                        // faces draw, by a margin for a wider system face.
+                        for m in marks.iter().filter(|m| {
+                            matches!(&m.kind, Kind::Text(t) if ["✓", "⚠", "✗", "!", "—"].contains(&t.as_str()))
+                                && m.bounds.x >= r.x - probe::TOL
+                                && m.bounds.y >= r.y - probe::TOL
+                                && m.bounds.x + m.bounds.width <= r.x + r.width + probe::TOL
+                                && m.bounds.y + m.bounds.height <= r.y + r.height + probe::TOL
+                        }) {
+                            widest = widest.max(m.bounds.width);
+                        }
                         if (r.width - STATUS_MARK_W).abs() > probe::TOL {
                             failures.push(format!(
                                 "{}/{}/{tn}/{wn}: a mark column is {:.1} px wide, not {STATUS_MARK_W}",
@@ -108,6 +127,11 @@ fn every_status_mark_column_has_the_same_fixed_width() {
     }
     rust_i18n::set_locale("en");
     assert!(seen_columns > 0, "the check saw no columns at all");
+    assert!(
+        widest > 0.0 && widest + MARK_MARGIN <= STATUS_MARK_W,
+        "the widest mark the bundled faces draw is {widest:.1} px; the column is {STATUS_MARK_W} px, \
+         which leaves less than the {MARK_MARGIN} px margin for a wider system face"
+    );
     assert!(
         failures.is_empty(),
         "{} problem(s):\n{}",

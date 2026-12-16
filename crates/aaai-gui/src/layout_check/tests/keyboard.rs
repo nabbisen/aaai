@@ -139,12 +139,10 @@ fn every_tab_stop_is_big_enough() {
         failures.len(),
         failures.join("\n  ")
     );
-    for a in [Allowed::TextField] {
-        assert!(
-            seen.contains_key(&a),
-            "{a:?} no longer occurs: delete it from `Allowed` (the ratchet only shrinks)"
-        );
-    }
+    assert!(
+        seen.contains_key(&Allowed::TextField),
+        "TextField no longer occurs: delete it from `Allowed` (the ratchet only shrinks)"
+    );
 }
 
 // ── B5.2 — Tab, once each, in reading order ───────────────────────────────

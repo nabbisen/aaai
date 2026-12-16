@@ -770,6 +770,8 @@ fn status_icon(
             .color(color),
     )
     .id(iced::widget::Id::new(STATUS_MARK_ID))
+    .width(Length::Fixed(STATUS_MARK_W))
+    .align_x(iced::Alignment::Center)
     .into()
 }
 
