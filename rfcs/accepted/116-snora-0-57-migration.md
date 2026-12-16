@@ -124,6 +124,11 @@ and our file-path toasts get time in proportion to their length. It also means
 **the dismiss `×` must be hit to clear an error** — which is why §S1.3 is in
 this slice, not deferred. `CHANGELOG.md` entry required.
 
+> **Superseded in mechanism, 2026-12-16 (RFC 115 §S2b D).** The requirement
+> stands: an error stays until the reader dismisses it. It is no longer a
+> persistent toast, because a standing overlay hides the controls under it.
+> A standing error is a `Notice` in the layout.
+
 ### S1.3 `targets.min = 44.0`
 
 In `crates/aaai-gui/src/design_tokens.rs`, set `tokens.targets.min = 44.0` on

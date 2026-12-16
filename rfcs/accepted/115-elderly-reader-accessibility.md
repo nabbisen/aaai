@@ -319,6 +319,15 @@ Folded in, from review-request 087 §7:
   Tab onto them while they are covered (WCAG 2.4.11, *Focus Not Obscured*). The
   check therefore asserts that **no interactive control and no status** lies
   under the toast stack, rather than naming the unresolved count.
+  **Decided 2026-12-16 (architect, under the owner's delegation), after
+  measurement (review request 109):** every one of snora's six positions
+  covers controls or status at both window sizes, so **no position can fix
+  D**. The defect is not where the toast stands but that an error **stands
+  at all as an overlay**. A message that stays until the reader acts belongs
+  **in the layout**, where it moves content instead of covering it. So **a
+  standing error is a snora `Notice`** in a region at the top of the body,
+  and toasts carry only messages that go by themselves. Design:
+  `rfcs/handoffs/115-elderly-reader-accessibility/s2b-main.md` §Step 5.
 
 **Added 2026-11-30, authorized by the owner the same day — E, F and G,
 found by RFC 106 Unit A's headless layout check. F goes first.**

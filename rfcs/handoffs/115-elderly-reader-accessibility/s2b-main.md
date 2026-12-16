@@ -73,15 +73,50 @@ its entry**, and keep the assertion, now with no exception.
 - **C:** the `// ABDD ≥44px` comment on `bottombar.approve_and_save` goes once
   that control passes.
 
-### Step 5 — D: where toasts stand
+### Step 5 — D: a standing error is part of the layout, not an overlay
 
-Step 1's check decides. **Measure all six snora positions** (`TopEnd`,
-`TopStart`, `TopCenter`, `BottomEnd`, `BottomStart`, `BottomCenter`) against
-it, at the worst case (Japanese, the smallest window), with an error toast
-standing. Take a position that passes. If more than one passes, take snora's
-default `TopEnd` if it is among them, otherwise the first that passes in that
-order. **If none passes, stop and report the measurements**; do not invent a
-reserved strip or an offset. That would be a design change, and it is mine.
+**Revised 2026-12-16 after the measurements in review request 109.** All six
+toast positions cover controls or status at both sizes, so the position cannot
+be the fix. **A message that stays until the reader acts must not be an
+overlay.** Design:
+
+- **Errors become notices.** `App` holds the standing errors as plain state
+  (one `Vec`, newest first). Each one renders as snora's `Notice`
+  (`snora::design::notice::Notice`, through the `snora` facade; do not depend
+  on `snora-widgets` directly), `Tone::Danger`, with its title, message and
+  hint, and a dismiss `×`.
+- **Where:** one region at the top of the body, **on every screen**, above the
+  screen's own content. It moves the content down and covers nothing. It is
+  empty, and takes no space, when nothing stands. Several errors stack in it,
+  newest on top, each dismissed on its own: an earlier error is never lost to
+  a later one.
+- **An error toast cannot be built.** `push_toast` takes an intent type with
+  no error variant (`Info`, `Success`, `Warning`), and errors go through one
+  `push_error(...)` that adds a notice. All seven `ToastIntent::Error` sites
+  move to it (`app/update/audit.rs`, `save.rs`, `dialogs.rs`). The compiler,
+  not a test, guarantees no error toast.
+- **Focus:** an error appearing does **not** move focus. The reader's place
+  stays where it was. The notice's `×` is a Tab stop. On dismiss, snora moves
+  focus to the nearest control (its RFC-120): assert that in a test, do not
+  build our own.
+- **Toasts keep `BottomEnd`.** They now carry only messages that go by
+  themselves. Of the positions measured, the bottom-end corner covers the
+  footer's *Help* and *Settings*: the controls a reader is least likely to
+  need in the seconds after an action. `TopEnd` would cover *Undo*, which is
+  exactly what a reader reaches for after an *approved* toast.
+
+**Tests, replacing step 1's D check, not loosening it:**
+
+| Level | Assertion |
+|---|---|
+| 1 | for the re-run failure and a save failure, the error ends as a notice, and the toast list is empty |
+| 1 | dismissing one of two notices removes that one only |
+| 2 | a new scene, *Main with two standing errors* (Japanese the longest), in every language, size and theme: the matrix's existing assertions hold, and no notice overlaps any other element |
+| 2 | Tab reaches each notice's `×`; after dismissing the focused one, a control has focus |
+
+Rename step 1's red test to the design it now checks. Its rectangle comparison
+stays, applied to the notice region. CHANGELOG: errors now appear in a bar at
+the top and stay until closed, instead of in a corner over the controls.
 
 ### Step 6 — G: a mark column no font can starve
 
