@@ -70,7 +70,7 @@ inspector:
   strategy_regex: テキストパターン
   strategy_exact: テキスト完全一致
   strategy_none_desc: 期待した変更が起きたことだけを確認します。中身は調べません。
-  strategy_checksum_desc: ファイルが、承認したときと1バイトも違わないことを確認します。画像や ZIP などに向いています。
+  strategy_checksum_desc: ファイルが、承認したときと1バイトも違わないことを確認します。画像や ZIP など、バイナリファイル全般に向いています。
   strategy_linematch_desc: 特定の行が追加または削除されたことを確認します。設定ファイルの変更に最適です。
   strategy_regex_desc: 変更された行がテキストパターンに合うことを確認します。URL・ポート・バージョン番号など、環境で変わる値に向いています。
   strategy_exact_desc: ファイル全体の内容が完全に一致することを確認します。小さくて重要なファイルだけに使ってください。

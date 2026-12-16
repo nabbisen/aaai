@@ -210,6 +210,8 @@ pub enum Message {
 
     // Toasts
     DismissToast(u64),
+    /// Close one standing error (RFC 115 §S2b D).
+    DismissError(u64),
 
     /// RFC 021 §3.5 — 30-second wall-clock tick. Used to refresh
     /// "Saved Nm ago" / "Reported Nm ago" relative-time labels. A

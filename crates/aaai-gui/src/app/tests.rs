@@ -55,9 +55,9 @@ fn rfc098_rerun_failure_retains_prior_result_as_stale() {
     );
     assert_eq!(app.diffs.len(), 1);
     assert!(
-        app.toasts
+        app.errors
             .iter()
-            .any(|toast| toast.message.contains("AAAI-ROOT-UNAVAILABLE"))
+            .any(|e| e.body.contains("AAAI-ROOT-UNAVAILABLE"))
     );
 }
 
@@ -143,56 +143,88 @@ fn rfc064_suggest_patterns_empty() {
     assert!(s.is_empty(), "empty path → no suggestions");
 }
 
-/// RFC 116 §S1.2 — an error toast stays until it is dismissed, any other
-/// toast goes by itself after its reading time. Since snora 0.70 (RFC-148)
-/// the toast stack owns the clock and publishes each toast's `on_dismiss`, so
-/// this test checks what we hand snora, not the timing: the lifetime each
-/// intent gets, the message that removes a toast, and that the message removes
-/// that toast and no other. snora's own suite tests the clock.
+/// RFC 116 §S1.2, as RFC 115 §S2b D changed it: a toast goes by itself after its
+/// reading time, and there is **no error toast** (an error is a standing notice;
+/// see `an_error_is_a_notice_and_never_a_toast`). Since snora 0.70 (RFC-148) the
+/// toast stack owns the clock and publishes each toast's `on_dismiss`, so what
+/// is ours is the lifetime each kind gets, the message that removes a toast, and
+/// that the message removes that toast and no other. snora's own suite tests the
+/// clock.
 #[test]
-fn rfc116_error_toasts_are_persistent_others_transient_and_dismiss_removes_one() {
+fn rfc116_toasts_go_by_themselves_and_dismiss_removes_one() {
     use snora::ToastLifetime;
 
     let mut app = App::for_test();
-    app.push_toast(ToastIntent::Info, "saved", "profile written");
-    app.push_toast(ToastIntent::Success, "done", "report exported");
-    app.push_toast(ToastIntent::Error, "failed", "could not save");
-    assert_eq!(app.toasts.len(), 3);
+    app.push_toast(ToastKind::Info, "saved", "profile written");
+    app.push_toast(ToastKind::Success, "done", "report exported");
+    assert_eq!(app.toasts.len(), 2);
 
     for t in &app.toasts {
-        match t.intent {
-            ToastIntent::Error => assert_eq!(
-                t.lifetime,
-                ToastLifetime::Persistent,
-                "an error toast must stay until dismissed"
-            ),
-            _ => assert!(
-                matches!(t.lifetime, ToastLifetime::Transient(_)),
-                "a {:?} toast must go by itself",
-                t.intent
-            ),
-        }
+        assert!(
+            matches!(t.lifetime, ToastLifetime::Transient(_)),
+            "a {:?} toast must go by itself",
+            t.intent
+        );
         assert!(
             matches!(t.on_dismiss, Message::DismissToast(id) if id == t.id),
             "each toast publishes the message that removes it"
         );
     }
 
-    // What snora publishes when a toast's time is up, or its close is pressed.
-    let info_id = app.toasts[0].id;
+    let first_id = app.toasts[0].id;
     let publish = app.toasts[0].on_dismiss.clone();
     let _ = app.update(publish);
-    assert_eq!(app.toasts.len(), 2);
+    assert_eq!(app.toasts.len(), 1);
     assert!(
-        app.toasts.iter().all(|t| t.id != info_id),
+        app.toasts.iter().all(|t| t.id != first_id),
         "the dismissed toast is gone"
     );
-    assert!(
-        app.toasts
+}
+
+/// RFC 115 §S2b D, level 1: the two failures the handoff names end as notices
+/// and the toast list stays empty.
+#[test]
+fn an_error_is_a_notice_and_never_a_toast() {
+    // A failed re-run.
+    let mut app = App {
+        diffs: vec![rfc098_path_issue_diff()],
+        is_loading: true,
+        ..App::for_test()
+    };
+    let _ = app.update(Message::RerunDiffReady(Err("could not read".into())));
+    assert_eq!(app.errors.len(), 1, "a failed re-run stands as a notice");
+    assert!(app.errors[0].body.contains("could not read"));
+    assert!(app.toasts.is_empty(), "no toast for an error");
+
+    // A failed save: the folder cannot be written.
+    let mut app = App::for_test();
+    app.definition = Some(aaai::AuditDefinition::new_empty());
+    app.definition_path = "/dev/null/audit.yaml".into();
+    let _ = app.update(Message::SaveDefinition);
+    assert_eq!(app.errors.len(), 1, "a failed save stands as a notice");
+    assert!(app.toasts.is_empty(), "no toast for an error");
+}
+
+/// RFC 115 §S2b D, level 1: errors stack newest first, and dismissing one of
+/// two removes that one only.
+#[test]
+fn dismissing_one_of_two_errors_removes_that_one_only() {
+    let mut app = App::for_test();
+    app.push_error("first", "one");
+    app.push_error("second", "two");
+    assert_eq!(
+        app.errors
             .iter()
-            .any(|t| matches!(t.intent, ToastIntent::Error)),
-        "the error toast is still there"
+            .map(|e| e.title.as_str())
+            .collect::<Vec<_>>(),
+        ["second", "first"],
+        "newest on top"
     );
+    let older = app.errors[1].id;
+    let newer = app.errors[0].id;
+    let _ = app.update(Message::DismissError(older));
+    assert_eq!(app.errors.len(), 1);
+    assert_eq!(app.errors[0].id, newer, "the other error is still there");
 }
 
 /// RFC 116 §S2 — an OS switch recolours the app only when the choice is

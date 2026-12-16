@@ -75,8 +75,7 @@ impl App {
                 Err(e) => {
                     let user_err = crate::error::UserError::from_i18n("error.save.failed");
                     let full_message = format!("{}\n({})", user_err.message, e);
-                    self.push_toast_with_hint(
-                        ToastIntent::Error,
+                    self.push_error_with_hint(
                         t!("toast.save_failed").as_ref(),
                         &full_message,
                         &user_err.hint,
@@ -206,6 +205,12 @@ impl App {
 
     pub(in crate::app) fn dismiss_toast(&mut self, id: u64) {
         self.toasts.retain(|t| t.id != id);
+    }
+
+    /// Remove one standing error and no other. Where focus goes if its × had it
+    /// is snora's (RFC-120), not ours.
+    pub(in crate::app) fn dismiss_error(&mut self, id: u64) {
+        self.errors.retain(|e| e.id != id);
     }
 
     pub(in crate::app) fn relative_time_tick(&mut self) {

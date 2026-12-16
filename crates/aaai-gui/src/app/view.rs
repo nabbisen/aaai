@@ -8,6 +8,10 @@ pub(crate) const SETTINGS_BUTTON_ID: &str = "footer-settings";
 /// Where toasts stand. RFC 115 §S2b D: a position where a standing error toast
 /// covers no control and no status in the fixed chrome (the toolbar and the
 /// footer); `layout_check/tests/toast.rs` holds that.
+/// The id of the region that holds the standing errors (RFC 115 §S2b D), so
+/// the layout check can find its rectangle.
+pub(crate) const ERROR_REGION_ID: &str = "error-region";
+
 pub(crate) const TOAST_POSITION: ToastPosition = ToastPosition::BottomEnd;
 
 /// The three dialogs, in the order `App::open_modal` tests them.
@@ -20,10 +24,26 @@ pub(super) enum Modal {
 
 impl App {
     pub(crate) fn view(&self) -> Element<'_, Message> {
-        let body = match self.screen {
+        let screen = match self.screen {
             Screen::Opening => opening::view(self),
             Screen::Main => main_view::view(self),
         };
+        // RFC 115 §S2b D: a standing error is part of the layout, above the
+        // screen's own content on every screen. It moves the content down and
+        // covers nothing; with no error it takes no space.
+        //
+        // The region's slot is **always** the body's first child, empty or not,
+        // and **always the same kind of widget** (a container; empty, it holds a
+        // zero-height space). iced carries a control's focus by its place in the
+        // tree, and a slot that changed kind when an error appeared dropped the
+        // reader's focus from any control not named with `keeps_focus`
+        // (`an_error_appearing_does_not_move_focus` is red with a bare space).
+        let region: Element<'_, Message> = self.error_region().unwrap_or_else(|| {
+            iced::widget::container(iced::widget::space().height(0))
+                .id(iced::widget::Id::new(ERROR_REGION_ID))
+                .into()
+        });
+        let body: Element<'_, Message> = iced::widget::column![region, screen].into();
 
         let footer = self.view_footer();
 
@@ -45,6 +65,36 @@ impl App {
         // RFC 110 §0.1 — the design path: token-styled dim, dialog card and
         // toasts. The unstyled `snora::render` paints no card at all.
         snora::design::render(layout, &self.design_tokens)
+    }
+
+    /// The standing errors as snora notices, newest first, each dismissed on
+    /// its own; `None` when nothing stands.
+    fn error_region(&self) -> Option<Element<'_, Message>> {
+        if self.errors.is_empty() {
+            return None;
+        }
+        let t = &self.design_tokens;
+        let mut col = iced::widget::column![].spacing(t.spacing.sm);
+        for e in &self.errors {
+            col = col.push(
+                snora::design::notice::Notice::new(
+                    t,
+                    snora::design::Tone::Danger,
+                    e.body.clone(),
+                    snora::LayoutDirection::Ltr,
+                )
+                .title(e.title.clone())
+                .dismiss(Message::DismissError(e.id))
+                .render(),
+            );
+        }
+        Some(
+            iced::widget::container(col)
+                .id(iced::widget::Id::new(ERROR_REGION_ID))
+                .padding(t.spacing.md)
+                .width(iced::Length::Fill)
+                .into(),
+        )
     }
 
     /// Which dialog is open, if any. **The one place that decides precedence**

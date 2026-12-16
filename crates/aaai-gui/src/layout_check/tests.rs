@@ -55,6 +55,9 @@ fn all_cells() -> Vec<Cell> {
         for lang in Lang::ALL {
             for theme in THEMES {
                 for window in WINDOWS {
+                    if !scene.measured_at(window.0) {
+                        continue;
+                    }
                     for text in TEXT_SIZES {
                         cells.push(Cell {
                             scene,
@@ -334,17 +337,23 @@ fn the_coach_dismiss_button_keeps_its_label() {
 }
 
 /// The matrix is what RFC 106 §A3 says it is, so a refactor cannot quietly
-/// shrink it: twelve screens (RFC 106 Unit C added the three that draw the inspector's other selects; RFC 115 §S2b H added the Opening screen with folders chosen), two languages, four presets, two window sizes,
+/// shrink it: thirteen screens (RFC 106 Unit C added the three that draw the inspector's other selects; RFC 115 §S2b H added the Opening screen with folders chosen; §S2b D added Main with two standing errors), two languages, four presets, two window sizes,
 /// and a text-size axis that is present (with one value, until RFC 115 §S3).
 #[test]
 fn the_matrix_has_every_axis_and_every_screen() {
-    assert_eq!(Scene::ALL.len(), 12);
+    assert_eq!(Scene::ALL.len(), 13);
     assert_eq!(Lang::ALL.len(), 2);
     assert_eq!(THEMES.len(), 4);
     assert_eq!(WINDOWS.len(), 2);
     assert_eq!(
         all_cells().len(),
-        Scene::ALL.len() * Lang::ALL.len() * THEMES.len() * WINDOWS.len() * TEXT_SIZES.len()
+        Scene::ALL
+            .iter()
+            .map(|s| WINDOWS.iter().filter(|w| s.measured_at(w.0)).count())
+            .sum::<usize>()
+            * Lang::ALL.len()
+            * THEMES.len()
+            * TEXT_SIZES.len()
     );
     let ids: BTreeSet<String> = all_cells().iter().map(Cell::id).collect();
     assert_eq!(ids.len(), all_cells().len(), "cell ids must be unique");

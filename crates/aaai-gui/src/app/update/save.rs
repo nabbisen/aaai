@@ -27,7 +27,7 @@ impl App {
                     // can show "Saved Nm ago" until next mutation.
                     self.last_saved_at = Some(chrono::Utc::now());
                     self.push_toast(
-                        ToastIntent::Success,
+                        ToastKind::Success,
                         t!("toast.saved").as_ref(),
                         t!("toast.saved_to_path", path = path.display().to_string()).as_ref(),
                     );
@@ -40,8 +40,7 @@ impl App {
                     // concrete OS error.
                     let user_err = crate::error::UserError::from_i18n("error.save.failed");
                     let full_message = format!("{}\n({})", user_err.message, e);
-                    self.push_toast_with_hint(
-                        ToastIntent::Error,
+                    self.push_error_with_hint(
                         t!("toast.save_failed").as_ref(),
                         &full_message,
                         &user_err.hint,
@@ -59,7 +58,7 @@ impl App {
         // RFC 040 — open native save-file dialog; format derived from extension.
         if self.audit_result.is_none() {
             self.push_toast(
-                ToastIntent::Info,
+                ToastKind::Info,
                 t!("toast.export_failed").as_ref(),
                 t!("toast.no_audit_result").as_ref(),
             );
@@ -96,7 +95,7 @@ impl App {
                     self.dirty = false;
                     self.last_saved_at = Some(chrono::Utc::now());
                     self.push_toast(
-                        ToastIntent::Success,
+                        ToastKind::Success,
                         t!("toast.saved").as_ref(),
                         t!("toast.saved_to_path", path = chosen.display().to_string()).as_ref(),
                     );
@@ -108,8 +107,7 @@ impl App {
                 Err(e) => {
                     let user_err = crate::error::UserError::from_i18n("error.save.failed");
                     let full_message = format!("{}\n({})", user_err.message, e);
-                    self.push_toast_with_hint(
-                        ToastIntent::Error,
+                    self.push_error_with_hint(
                         t!("toast.save_failed").as_ref(),
                         &full_message,
                         &user_err.hint,
@@ -140,16 +138,12 @@ impl App {
                 Ok(()) => {
                     self.last_reported_at = Some(chrono::Utc::now());
                     self.push_toast(
-                        ToastIntent::Success,
+                        ToastKind::Success,
                         t!("toast.export_ok").as_ref(),
                         t!("toast.saved_to_path", path = out.display().to_string()).as_ref(),
                     );
                 }
-                Err(e) => self.push_toast(
-                    ToastIntent::Error,
-                    t!("toast.export_failed").as_ref(),
-                    &e.to_string(),
-                ),
+                Err(e) => self.push_error(t!("toast.export_failed").as_ref(), &e.to_string()),
             }
         }
     }
@@ -215,8 +209,7 @@ impl App {
     pub(in crate::app) fn save_profile(&mut self) -> Task<Message> {
         let name = self.profile_name_input.trim().to_string();
         if name.is_empty() {
-            self.push_toast(
-                ToastIntent::Error,
+            self.push_error(
                 t!("toast.profile").as_ref(),
                 t!("toast.profile_name_empty").as_ref(),
             );
@@ -247,14 +240,13 @@ impl App {
             // recourse is the same.
             let user_err = crate::error::UserError::from_i18n("error.save.failed");
             let full_message = format!("{}\n({})", user_err.message, e);
-            self.push_toast_with_hint(
-                ToastIntent::Error,
+            self.push_error_with_hint(
                 t!("toast.save_failed").as_ref(),
                 &full_message,
                 &user_err.hint,
             );
         } else {
-            self.push_toast(ToastIntent::Success, t!("profile.saved").as_ref(), &name);
+            self.push_toast(ToastKind::Success, t!("profile.saved").as_ref(), &name);
             self.profile_name_input.clear();
         }
         Task::none()
@@ -276,7 +268,7 @@ impl App {
             // block the user from continuing into the audit.
             let _ = self.touch_profile(&p.name);
             self.push_toast(
-                ToastIntent::Info,
+                ToastKind::Info,
                 t!("toast.profile").as_ref(),
                 t!("toast.profile_loaded").as_ref(),
             );
@@ -287,11 +279,7 @@ impl App {
         if let Some(p) = self.profiles.profiles.get(idx).cloned() {
             self.profiles.remove(&p.name);
             let _ = self.persist_profiles();
-            self.push_toast(
-                ToastIntent::Success,
-                t!("profile.deleted").as_ref(),
-                &p.name,
-            );
+            self.push_toast(ToastKind::Success, t!("profile.deleted").as_ref(), &p.name);
         }
     }
 }

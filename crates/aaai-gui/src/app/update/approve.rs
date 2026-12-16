@@ -77,7 +77,7 @@ impl App {
                             self.dirty = true;
                             self.audit_dirty = true;
                             self.push_toast(
-                                ToastIntent::Success,
+                                ToastKind::Success,
                                 t!("toast.approved").as_ref(),
                                 &path,
                             );
@@ -131,7 +131,7 @@ impl App {
                     self.dirty = true;
                     self.audit_dirty = true;
                     self.push_toast(
-                        ToastIntent::Info,
+                        ToastKind::Info,
                         t!("toast.undo").as_ref(),
                         t!("toast.removed_approval", path = path.clone()).as_ref(),
                     );
@@ -141,7 +141,7 @@ impl App {
             }
         } else {
             self.push_toast(
-                ToastIntent::Info,
+                ToastKind::Info,
                 t!("toast.undo").as_ref(),
                 t!("toast.nothing_to_undo").as_ref(),
             );
@@ -222,7 +222,7 @@ impl App {
                     def.entries.remove(pos);
                     self.dirty = true;
                     self.push_toast(
-                        ToastIntent::Info,
+                        ToastKind::Info,
                         t!("toast.reverted").as_ref(),
                         t!("toast.reverted_path", path = path).as_ref(),
                     );

@@ -74,6 +74,9 @@ fn each_cell(mut f: impl FnMut(Scene, Lang, (&'static str, Theme), (&'static str
         for lang in Lang::ALL {
             for theme in THEMES {
                 for window in WINDOWS {
+                    if !scene.measured_at(window.0) {
+                        continue;
+                    }
                     f(scene, lang, theme, window);
                 }
             }

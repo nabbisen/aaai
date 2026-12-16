@@ -6,6 +6,21 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### Errors appear in a bar at the top and stay until closed
+
+An error (a failed save, a failed re-run, a report that could not be written)
+used to appear in the bottom-right corner, over the *Help* and *Settings*
+buttons and the count of entries still to review, and it stayed there until you
+closed it. It now appears in a bar at the top of the window, above everything
+else, and pushes the screen down instead of covering it. Several errors stack,
+newest on top, and each has its own close button. The bar takes no room when
+there is no error, and an error appearing does not move the keyboard focus.
+Messages that go by themselves (saved, exported) still appear in the corner.
+The *Save*, *Check again* and *Save report* buttons keep the keyboard focus
+when an error appears. The Dashboard in the middle pane now scrolls when the
+pane is shorter than its content, instead of squeezing its list to nothing.
+(RFC 115)
+
 ### The explanation of each strategy is in your language
 
 In the Japanese interface, the one-sentence explanation under "How should aaai

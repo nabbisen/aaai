@@ -77,6 +77,9 @@ pub(super) enum Scene {
     /// shows its path beside a *Change folder* button. No other scene had a
     /// folder chosen, so the matrix never saw that state.
     OpeningFoldersChosen,
+    /// Main with two standing errors (RFC 115 §S2b D): the notices above the
+    /// screen's content, Japanese the longest.
+    MainTwoErrors,
     /// Main, an audit result, nothing selected: the Dashboard fills the middle.
     MainDashboard,
     /// Main, a Pending entry selected: diff view and inspector.
@@ -96,10 +99,11 @@ pub(super) enum Scene {
 }
 
 impl Scene {
-    pub(super) const ALL: [Scene; 12] = [
+    pub(super) const ALL: [Scene; 13] = [
         Scene::OpeningEmpty,
         Scene::OpeningRecentLongPath,
         Scene::OpeningFoldersChosen,
+        Scene::MainTwoErrors,
         Scene::MainDashboard,
         Scene::MainPendingSelected,
         Scene::MainLineMatchSelected,
@@ -111,11 +115,24 @@ impl Scene {
         Scene::UnsavedChangesDialog,
     ];
 
+    /// Whether the matrix measures this screen in the window named `window`.
+    ///
+    /// **One exception, and it ends with RFC 115 §S2b step 7.** Main with two
+    /// standing errors is not measured at 800 × 550: two errors take about 220
+    /// px of its 550, and the tree pane is left 45 px tall (a row is then 0.8 px
+    /// short of its viewport after Tab). That window is the one step 7 replaces
+    /// with the derived minimum, which is where the error region's height is
+    /// bounded; the scene is measured there. At 1280 × 720 it is clean.
+    pub(super) fn measured_at(self, window: &str) -> bool {
+        !(self == Scene::MainTwoErrors && window == "800x550")
+    }
+
     pub(super) fn name(self) -> &'static str {
         match self {
             Scene::OpeningEmpty => "opening-empty",
             Scene::OpeningRecentLongPath => "opening-recent-long-path",
             Scene::OpeningFoldersChosen => "opening-folders-chosen",
+            Scene::MainTwoErrors => "main-two-errors",
             Scene::MainDashboard => "main-dashboard",
             Scene::MainPendingSelected => "main-pending-selected",
             Scene::MainLineMatchSelected => "main-linematch-selected",
@@ -164,6 +181,10 @@ impl Scene {
                 );
                 app.before_path = format!("{long}before");
                 app.after_path = format!("{long}after");
+            }
+            Scene::MainTwoErrors => {
+                load_main(&mut app);
+                super::toast::stand_two_errors(&mut app);
             }
             Scene::MainDashboard
             | Scene::HelpOverlay

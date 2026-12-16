@@ -199,7 +199,6 @@ pub fn view<'a>(
         cards,
         space().height(Length::Fixed(20.0)),
         attention_section,
-        space().height(Length::Fill),
     ]
     .spacing(0)
     .padding(Padding::from([tokens.spacing.xl, tokens.spacing.xxl]));
@@ -213,7 +212,10 @@ pub fn view<'a>(
         );
     }
 
-    container(main_col)
+    // The pane scrolls when its content is taller than it is (a standing error
+    // takes height from every pane, RFC 115 §S2b D); a plain column would
+    // squeeze its rows to nothing instead.
+    container(iced::widget::scrollable(main_col).width(Length::Fill))
         .width(Length::Fill)
         .height(Length::Fill)
         .into()

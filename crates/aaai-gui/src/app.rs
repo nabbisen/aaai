@@ -87,6 +87,9 @@ pub struct App {
     // Toasts
     pub toasts: Vec<Toast<Message>>,
     pub toast_id: u64,
+    /// Errors that stand until dismissed, newest first (RFC 115 §S2b D).
+    pub errors: Vec<toast::StandingError>,
+    pub error_id: u64,
 
     // Locale
     pub locale: String,
@@ -257,6 +260,8 @@ impl App {
             last_reported_at: None,
             toasts: Vec::new(),
             toast_id: 0,
+            errors: Vec::new(),
+            error_id: 0,
             locale: rust_i18n::locale().to_string(),
             theme: prefs.theme,
             os_mode: iced::theme::Mode::None,
@@ -348,8 +353,9 @@ pub use message::Message;
 
 pub(crate) mod subscription;
 mod toast;
+pub(crate) use toast::ToastKind;
 mod update;
-mod view;
+pub(crate) mod view;
 
 #[cfg(test)]
 mod tests;

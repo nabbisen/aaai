@@ -95,13 +95,13 @@ impl App {
                 }
                 self.audit_dirty = false;
                 self.push_toast(
-                    ToastIntent::Info,
+                    ToastKind::Info,
                     t!("toast.rerun").as_ref(),
                     t!("toast.rerun_complete").as_ref(),
                 );
             }
             Err(e) => {
-                self.push_toast(ToastIntent::Error, t!("toast.rerun").as_ref(), &e);
+                self.push_error(t!("toast.rerun").as_ref(), &e);
             }
         }
     }

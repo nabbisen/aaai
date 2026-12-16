@@ -79,8 +79,11 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
             app.design_tokens.spacing.md,
             app.design_tokens.spacing.lg,
         ]));
+        // Named, so the focus survives the page changing under it: a failed
+        // save or re-run puts a notice above the toolbar (RFC 115 §S2b D), and
+        // focus carried by position would be lost (RFC 106 Unit B, B5.4).
         if let Some(id) = id {
-            button = button.id(id);
+            button = button.keeps_focus(id);
         }
         button.into()
     };
@@ -95,19 +98,19 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
         "↓",
         t!("toolbar.save").to_string(),
         Message::SaveDefinition,
-        None,
+        Some("toolbar-save"),
     );
     let run_btn = toolbar_btn(
         "▶",
         t!("toolbar.run_audit").to_string(),
         Message::RerunAudit,
-        None,
+        Some("toolbar-run"),
     );
     let report_btn = toolbar_btn(
         "↑",
         t!("toolbar.report_output").to_string(),
         Message::ExportReport,
-        None,
+        Some("toolbar-report"),
     );
     let undo_btn = toolbar_btn(
         "↩",
