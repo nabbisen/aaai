@@ -66,7 +66,21 @@ its entry**, and keep the assertion, now with no exception.
 - **The 12 controls:** text inputs (36.8 px), pick lists (34.9 px), and the two
   at 26.9 px (the search bar, and the second control in the Settings dialog).
   Each reaches 44 px **through a token**, not a literal: the padding comes
-  from `design_tokens`, so §S3's text scale will carry it later. Remove each
+  from `design_tokens`, so §S3's text scale will carry it later.
+  **Revised 2026-12-22 for snora 0.74: every single-line text field becomes
+  `snora::design::text_input(tokens, value, direction)`.** Its vertical
+  padding is at least what `targets.min` needs (`form/text_input.rs`, the
+  padding block), and that token is already ours at 44. So the height comes
+  from the one token, with no padding of ours. It also fixes what iced's field
+  draws today: an edge of 1.5–1.65:1, a hint of 1.0–1.1:1 and a disabled value
+  of 1.0–1.35:1 (snora RFC-151 Unit 0), all under the contrast our V1 gate
+  asks for. **Not moved:** the multi-line reason box (`text_editor`), which has
+  no snora counterpart; measure it, and if it is under 44 px, pad it from a
+  token. **Watch for a field with no `on_input`:** snora's is inert (no Tab
+  stop, no selection, no copy), where iced's could be selected and copied. A
+  value a reader copies but cannot change becomes `text`, as snora's guide
+  says. The pick lists: measure them after the move; if snora's `select`
+  serves them, take it, as RFC 106 Unit C did for the strategy picker. Remove each
   `KNOWN_DEBT` entry as its control passes. **When the list is empty, delete
   it**, and make `every_control_reaches_44px` assert the plain rule with no
   list at all (RFC 115 §S2b, *Done when*).
@@ -124,6 +138,33 @@ Give the status marks a fixed-width column, its width a named constant sized
 for the widest mark in the bundled faces, plus a margin for a wider system
 face. Step 1's G check goes green. The second case on record (`All set` /
 `完了` in the middle pane) is E's: step 7 settles it.
+
+### Step 6b — take snora 0.74 before step 7 (added 2026-12-22)
+
+snora 0.74 makes **every control with words 44 px wider, in every state**,
+because a disabled one now carries a slash in a reserved space. Step 7 derives
+the minimum window from content widths, so it must measure the new widths, not
+the old. Letter:
+`.git-exclude/upstream/snora/receive/0.74.0/snora-0.74.0-to-app-teams-release-news.md`;
+guide: snora's *migration 0.73 → 0.74*.
+
+- `snora = "0.74"`, `cargo update -p snora`: **only snora's crates move.** Say
+  so, or say what else moved and why.
+- **The compile change:** `design::control` and `snora::control` take the
+  writing direction as their last argument. There are 35 call sites. **Do not
+  write `LayoutDirection::Ltr` 35 times:** give `App` one place that answers
+  the direction, and pass that. The error region's `Notice` already hard-codes
+  `Ltr`; make it read the same place.
+- **0.73 also arrives:** its removals (`Holds`, the toast subscription,
+  `on_toast_attention`) are already gone from our code since snora 0.72. Its
+  redraw of disabled controls is part of what you measure.
+- **The layout lists will move.** Wider buttons may clip the toolbar or squeeze
+  the panes at 800 × 550. **The known-debt list may change in this one commit,
+  and only by what the bump causes.** List the lines added and removed in the
+  commit message. Step 7 must then remove every line this commit adds. The
+  target-size and Tab checks must stay green with no new exception.
+- The two sentences snora asks us to re-check ("is never clipped", "no IPC"):
+  **we quote neither** (checked 2026-12-22). Nothing to do.
 
 ### Step 7 — E: the smallest window is a size the app works at
 
@@ -207,4 +248,5 @@ step does, run it under the guard.
 
 ## Commit locally and send for review. Do not push.
 
-Two requests: after step 3, and after step 7.
+Requests: after step 3 (done, 109); after step 5 (done, 110); after steps 6b
+and 7, **together**; after step 4, the last.
