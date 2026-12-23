@@ -10,7 +10,9 @@ the approved v1 baseline).
 (whole release workflow green) and R1 (independent review clean).
 
 **Design owner.** high-capability model · **Decision owner.** nabbisen, project
-owner · **Proposed implementer.** mid-capability model, after the spike
+owner · **Proposed implementer.** mid-capability model for everything upstream,
+after the spike. **The Flathub manifest, the submission and every word on
+Flathub are the owner's own (§9.1).**
 
 ---
 
@@ -40,7 +42,7 @@ so this RFC ends in a spike (§6), not an implementation.
 | **A Flatpak manifest** | A current freedesktop runtime, the Rust SDK extension, and **an offline build**. Flathub's builders have no network, so all ~530 crates in `Cargo.lock` are vendored as a generated `cargo-sources.json`, **regenerated every release** |
 | **Sandbox permissions** (`finish-args`) | The declared access. Flathub reviews each one against a justification. §4 |
 | **AppStream metainfo** | Description, `Apache-2.0` license, content rating, release list, screenshots, developer, URLs. Validated by `appstreamcli` — installed here |
-| **A desktop entry and an icon** | The icon must be SVG or a PNG of at least 128 px. **We have none suitable**: `packaging/windows/assets/` holds Windows tile PNGs, 150 px at most |
+| **A desktop entry and an icon** | The icon must be SVG or a PNG of at least 256 px (logolig's experience: install only the size you need; they ship 512 px). **We have none suitable**: `packaging/windows/assets/` holds Windows tile PNGs, 150 px at most. The desktop file is named after the ID, and **the window's application id must equal the ID**, so the desktop entry matches the window. aaai sets none today (`crates/aaai-gui/src/main.rs`) |
 | **Submission** | A pull request to Flathub's submission repository; on acceptance Flathub creates a repository for the app, and **every later release is a pull request there** |
 | **Linting** | `flatpak-builder-lint` must pass |
 
@@ -123,9 +125,89 @@ S1 decides §4: a pass keeps (a), a fail moves to (b).
 | 3 | **File access** — §4 | **(a) portal only, GUI only**, contingent on spike S1; **(b) read-only home** if S1 fails |
 | 4 | **Install `flatpak` and `flatpak-builder` on this machine**, and add the Flathub remote, for the spike | **Yes, when you schedule the spike** — it is a system package install, so it is yours to do. The spike is independent of the GUI work and can run in parallel with it |
 
+| 5 | **Flathub's AI policy (§9.1): you write the manifest, open the submission, fill its template, record a short video of the Flatpak running, answer the reviewers, and accept the collaborator invitation (two-factor authentication on, within a week).** No AI may write or automate any of it | **Yes; there is no compliant alternative.** The design keeps your part small: everything upstream (desktop file, metainfo, icon, validation in CI, the update patch) is prepared for you; the manifest is written once, by you; each update is a patch you check and apply (§9.3). The AI disclosure is by area and extent, in your words; I will give you the factual list of areas to base it on |
+
 ## 8. Sequencing
 
 Design now (this draft). Spike once the tooling exists — it touches nothing the
 GUI programme touches. The icon, metainfo and screenshots follow RFC 106 and
 RFC 115 §S2b–§S4, so the listing shows the finished UI. Submission when the
 owner judges the app matured.
+
+## 9. Design input: logolig's first publication and updates (2026-12-23)
+
+logolig published `io.github.nabbisen.Logolig` (Rust, iced) and has updated it
+twice. Their letter:
+`.git-exclude/upstream/logolig/receive/logolig-to-app-teams-flathub-publication-and-update-2026-12-23.md`.
+It is their experience, not Flathub's documentation. **Re-read
+docs.flathub.org before submitting.** What it changes here:
+
+### 9.1 The AI policy decides who does what
+
+Flathub forbids AI tools from opening or automating submission pull requests
+and from writing their descriptions, commit messages or review replies.
+Manifests must contain **no AI-generated or AI-assisted content**. Other
+AI-generated material in the project must be **disclosed, by area and extent**.
+logolig's first, shortened disclosure was questioned by a reviewer. So:
+
+- **The spike's manifest (§6) is a throwaway.** It proves feasibility and is
+  never the base of the submitted one. The owner writes the submitted
+  manifest from Flathub's documentation, not from ours.
+- **Upstream stays ours to build:** the desktop file, the metainfo, the icon,
+  CI that validates them, and the update job (§9.3). They are disclosed.
+- **The policy names *submission* pull requests, not updates.** logolig treats
+  updates the same way and has asked Flathub. We follow their answer when it
+  comes, and until then a human does updates too.
+
+### 9.2 Upstream, before submitting
+
+- **App ID `io.github.nabbisen.aaai`** (decision 2) equals the repository name
+  exactly, so logolig's letter-case question does not arise for us.
+- **Metainfo:** `appstreamcli validate --strict` (warnings fail, as on
+  Flathub); a screenshot URL **pinned to a tag**, never `main`; a `<release>`
+  entry for every version. CI checks that the newest entry equals the
+  workspace version, and the release check that its date is near the tag's.
+- **The window's application id** is set to the ID (iced's Linux window
+  settings).
+- **Runtime:** a current `org.freedesktop.Platform` with the `rust-stable` SDK
+  extension; `cargo --offline build --release --locked`.
+- **`cargo-sources.json`** is generated from the **tag's** `Cargo.lock` by
+  flatpak-builder-tools' cargo generator, **pinned by commit and checksum**:
+  an unpinned generator is a supply-chain hole.
+- **Single architecture:** `flathub.json` restricts the build to x86_64 (§3).
+
+### 9.3 Updates: prepared by CI, taken by a human
+
+Flathub's external-data-checker cannot regenerate `cargo-sources.json`, so it
+cannot update a Rust app by itself. Of the two patterns logolig found, **we
+take theirs**: on each release tag, a CI job regenerates the sources, rewrites
+the manifest's `tag` and `commit`, builds and lints the Flatpak, and uploads a
+patch with a report (old and new tag and commit, the patch's SHA-256, the lint
+result). No token and no write to Flathub from CI. A human checks the hash,
+applies the patch in a fresh clone, and opens and merges the pull request.
+
+- **Evidence only:** the job never blocks the release (crates, archives,
+  MSIX). A failure is fixed forward; a released tag is never moved.
+- **The release rehearsal runs the same job** on the release commit. logolig's
+  1.34.0 job failed on the real tag because a renamed crate was only ever
+  tested against a synthetic fixture. A rehearsal that skips the job cannot
+  catch that class of defect.
+- **Lint inside the cache directory**, not `/tmp`: the linter's sandbox
+  cannot see `/tmp`.
+- **Give the human runnable commands** with real paths, no placeholders.
+
+### 9.4 The submission mechanics, for the owner
+
+A branch from `new-pr` in a fork of `flathub/flathub`, holding exactly the
+manifest and `cargo-sources.json` in a folder named after the ID. A pull request
+against `new-pr`, titled `Add io.github.nabbisen.aaai`. The bot test-builds it;
+comment `bot, build` after each push. A reviewer merges with
+`/merge head=<sha>`, which needs a green test build of that exact head. The bot
+then creates `flathub/io.github.nabbisen.aaai` and invites the submitter.
+The submission pull request then shows as closed, not merged; that is normal.
+
+### 9.5 Not adopted now
+
+logolig's release pipeline (signed annotated tags, crates.io Trusted
+Publishing, a rehearsal run) is a candidate for M4C, release automation. It is
+not part of this RFC.
