@@ -139,7 +139,14 @@ for the widest mark in the bundled faces, plus a margin for a wider system
 face. Step 1's G check goes green. The second case on record (`All set` /
 `完了` in the middle pane) is E's: step 7 settles it.
 
-### Step 6b — take snora 0.74 before step 7 (added 2026-12-22)
+### Step 6b — take snora 0.76 before step 7 (added 2026-12-22; retargeted 2026-12-24)
+
+**Take 0.76, not 0.74.** 0.76 fixes a fault in 0.75 and earlier: a control
+that did not fit was invisible but still a Tab stop, and Enter pressed it.
+Letter:
+`.git-exclude/upstream/snora/receive/0.76.0/snora-0.76.0-to-app-teams-controls-that-did-not-fit.md`;
+guides: snora's *migration 0.74 → 0.75* and *0.75 → 0.76*. Everything below
+about 0.74 still holds; the 0.75 and 0.76 items follow it.
 
 snora 0.74 makes **every control with words 44 px wider, in every state**,
 because a disabled one now carries a slash in a reserved space. Step 7 derives
@@ -165,6 +172,45 @@ guide: snora's *migration 0.73 → 0.74*.
   target-size and Tab checks must stay green with no new exception.
 - The two sentences snora asks us to re-check ("is never clipped", "no IPC"):
   **we quote neither** (checked 2026-12-22). Nothing to do.
+
+**From 0.75:**
+
+- **The focus ring is `palette.focus`; `focus.ring_color` is no longer drawn**
+  and is deprecated. Our V1 test reads `focus.ring_color`
+  (`crates/aaai-gui/src/contrast_check/tests.rs`, three sites), so **today it
+  asserts a colour that never reaches the screen.** Assert `palette.focus`
+  instead. snora's `Palette::check` now holds it to **4.5:1**, and a colour
+  that fails it is replaced by black or white. So assert ≥ 4.5:1 for every
+  preset: that is how we know the colour we chose is the one drawn. If a preset
+  fails, fix its token; do not lower the bar.
+- **A control that becomes disabled loses focus, to nothing.** Where pressing
+  a control disables it (for example *Save* once nothing is left to save), the
+  reader's place is lost. `pressing_a_control_keeps_focus_on_it` should find
+  every case. **Rule: focus never goes to nothing.** Name a target and focus
+  it from the `update` that disables the control, as snora's guide shows. For
+  each case, **propose the target in the request, and I decide**: the right
+  next place differs by control.
+- **A pressed control draws a ring while pressed.** No test of ours compares
+  pixels, so nothing to regenerate. Say so if that turns out wrong.
+
+**From 0.76:**
+
+- **Dialogs scroll what does not fit.** Settings computes its own scroll
+  budget from `App::window_size` (RFC 110). If snora's scrolling gives the same
+  result, **delete ours**: one mechanism, snora's. Settings' scenes and
+  T1–T12 must stay green. Keep `App::window_size` itself, because step 7
+  needs it for the error region's bound.
+- **A control under 1 px is no longer a Tab stop and cannot be pressed.** Our
+  matrix already reports such a control as *collapsed*. A debug build also
+  logs each one; quote any such line you see.
+- **Notices move their buttons below the text when the text would break**, so
+  the error region's heights change. The matrix measures them; nothing to
+  design.
+- **A row of our own with more controls than fit is not wrapped by snora.**
+  The toolbar is that row. **Step 7's minimum keeps it on one line**: the
+  minimum width includes the toolbar at full width. Do not make it wrap. A
+  toolbar whose buttons move between lines with the window size is harder to
+  learn than a window that will not shrink further.
 
 ### Step 7 — E: the smallest window is a size the app works at
 
