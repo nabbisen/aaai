@@ -114,6 +114,10 @@ unit 2a.
 **Not in this cut:** RFC 115 §S3–§S4 (text size), RFC 117 (chrono and
 serde_yaml), RFC 118 (Flathub, which also waits on RISK-008), RFC 101.
 
+**After the cut: RFC 120, the release pipeline** (accepted 2026-12-26). One tag
+publishes the GitHub Release, the crates and, once the owner switches it on,
+the Microsoft Store. Its first real run is `0.45.0`, with the Store off.
+
 Unit 1 is unusually large because it accumulated during the missed-cadence
 window; everything in it is already merged, so it cannot be retroactively
 split. Units 2 onward are sized to one nameable outcome each.
