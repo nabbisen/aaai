@@ -1,10 +1,11 @@
 # RFC 120 — Release Pipeline: One Tag Publishes Everywhere
 
-**Status.** **Draft** — opened 2026-12-26, after omriss's letter and the
-owner's creation, the same day, of the `microsoft-store` environment holding
-the five Store secrets. Moves to `proposed/` after §6's decisions. If the
-Microsoft Store enters the release, it **amends RFC 095 §9.2** (deferred
-distribution).
+**Status.** **Accepted** — the owner accepted §6's four decisions as
+recommended on 2026-12-26 (*"Accepted as recommended."*), including building
+the pipeline now with the Store switched off. Opened the same day, after
+omriss's letter and the owner's creation of the `microsoft-store` environment.
+Implementation follows the `0.44.0` cut (§5). When the Store is switched on,
+this **amends RFC 095 §9.2** (deferred distribution).
 
 **Tracks.** M4C (release automation); gates C1 (whole release workflow green)
 and R1 (independent review clean).
@@ -100,8 +101,16 @@ credential unmasked there, because of a `\r`, while passing on Linux.
 ## 4. One-time setup, the owner's
 
 1. **Done 2026-12-26:** the `microsoft-store` environment and its five secrets.
-2. **The tag-only deployment rule** on `github-release`, `crates-io` and
-   `microsoft-store` (omriss §2.1). §6 decision 2.
+2. **Done 2026-12-26, by the architect under decision 2:** the tag-only
+   deployment rule (`tag:[0-9]*.[0-9]*.[0-9]*`) on `microsoft-store`, and
+   `github-release` and `crates-io` created with it. The five secrets were
+   intact after it. **Proved by breaking it:** a throwaway branch
+   `0.0.0-env-probe` holding only a probe workflow was refused by all three
+   before any step ran (*"is not allowed to deploy … due to environment
+   protection rules"*), and a control environment with the same pattern as a
+   *branch* rule accepted it. Then the branch, the run, its four deployment
+   records and the control environment were deleted. No real tag was pushed,
+   and no step read a secret.
 3. **crates.io trusted publishing**, for each of the three crates: repository
    `nabbisen/aaai`, workflow `release.yaml`, environment `crates-io`. Only a
    signed-in crate owner can do it, and nobody can verify it from outside: the

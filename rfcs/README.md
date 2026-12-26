@@ -14,7 +14,6 @@ route to v1.0.0).
 |---|---|---|
 | [117](draft/117-unmaintained-format-dependencies.md) | Replace the engine's unmaintained format dependencies (`chrono`, `serde_yaml`) | C0 · RISK-007, in progress |
 | [118](draft/118-flathub-distribution.md) | Flathub distribution — replaces the AUR idea; amends RFC 095 §9 | M4C · C1 · R1 |
-| [120](draft/120-release-pipeline.md) | Release pipeline — one tag publishes everywhere; the Store behind a switch | M4C · C1 · R1 |
 
 RFCs whose problem is recorded and whose design is not yet complete. Each states
 when it moves to `proposed/`.
@@ -53,6 +52,7 @@ RFC 110 §8.
 
 | ID | Title | Tracks |
 |---|---|---|
+| [120](accepted/120-release-pipeline.md) | Release pipeline — one tag publishes everywhere; the Store behind a switch | M4C · C1 · R1 · after the `0.44.0` cut |
 | [106](accepted/106-keyboard-operability.md) | Keyboard Operability — rescoped to snora's focusable controls; handoff in two units | NF-4 / ABDD |
 | [110](accepted/110-modal-overlay-consolidation.md) | Modal Overlay Consolidation — dialogs into snora's layout; refreshed for 0.67 | V1 · **implemented 2026-12-16**; RISK-009 closed; to `done/` at release |
 | [115](accepted/115-elderly-reader-accessibility.md) | Elderly-Reader Accessibility — text size, target size, reachability | ABDD |
