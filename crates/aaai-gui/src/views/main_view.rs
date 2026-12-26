@@ -73,6 +73,7 @@ fn build_toolbar<'a>(app: &'a App) -> Element<'a, Message> {
             ]
             .spacing(app.design_tokens.spacing.xs)
             .align_y(iced::Alignment::Center),
+            crate::i18n::layout_direction(),
         )
         .on_press(msg)
         .padding(Padding::from([
@@ -252,6 +253,7 @@ fn build_filter_bar<'a>(app: &'a App) -> Element<'a, Message> {
             text(label)
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::SetFilter(mode))
         // The press changes the tree below the chip; the chip stays and
@@ -287,6 +289,7 @@ fn build_filter_bar<'a>(app: &'a App) -> Element<'a, Message> {
         text("?")
             .size(app.design_tokens.typography.label.size)
             .line_height(app.design_tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::ToggleStatusLegend)
     .padding(Padding::from([
@@ -437,6 +440,7 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
             text(t!("main.coach_dismiss").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::DismissCoach)
         .padding(Padding::from([
@@ -533,6 +537,7 @@ fn build_file_tree<'a>(app: &'a App) -> Element<'a, Message> {
                 ]
                 .spacing(app.design_tokens.spacing.xs)
                 .align_y(iced::Alignment::Center),
+                crate::i18n::layout_direction(),
             )
             .on_press(Message::ToggleDir(dir_clone))
             // Opening or closing a folder adds or removes the rows after it.
@@ -679,6 +684,7 @@ fn build_file_row<'a>(
                 app.design_tokens.spacing.sm,
             ]))
             .style(bg),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::SelectEntry(idx))
     // Selecting an entry rebuilds the panes beside the tree; the row keeps
@@ -832,6 +838,7 @@ fn build_bottom_bar<'a>(app: &'a App) -> Element<'a, Message> {
                 weight: iced::font::Weight::Semibold,
                 ..Default::default()
             }),
+        crate::i18n::layout_direction(),
     )
     .on_press_maybe(if can_approve {
         Some(Message::ApproveAndSave)

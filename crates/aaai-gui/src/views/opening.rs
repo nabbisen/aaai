@@ -117,6 +117,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 weight: iced::font::Weight::Semibold,
                 ..Default::default()
             }),
+        crate::i18n::layout_direction(),
     )
     .on_press_maybe(if can_start {
         Some(Message::StartAudit)
@@ -277,6 +278,7 @@ fn folder_picker_card<'a>(
         text(pick_btn_label.to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(pick_msg)
     .padding(Padding::from([tokens.spacing.md, tokens.spacing.xl]));
@@ -345,6 +347,7 @@ fn optional_settings_section(app: &App) -> Element<'_, Message> {
         ]
         .spacing(app.design_tokens.spacing.sm)
         .align_y(Center),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::ToggleOptionalSettings)
     // Showing or hiding the fields after it must not drop the keyboard's place.
@@ -407,6 +410,7 @@ where
         text(t!("opening.pick_file").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(pick_msg)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]));
@@ -470,6 +474,7 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
             text(t!("opening.open_recent").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::LoadProfile(*orig_idx))
         .padding(Padding::from([
@@ -484,6 +489,7 @@ fn recent_projects_section(app: &App) -> Element<'_, Message> {
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height)
                 .color(crate::style::to_iced(app.design_tokens.palette.text_muted)),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::DeleteProfile(*orig_idx))
         .padding(Padding::from([

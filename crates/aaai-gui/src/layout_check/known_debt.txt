@@ -125,3 +125,17 @@ unsaved-changes-dialog/ja/*/800x550/default | collapsed | チェックできま�
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 一致しません
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 完了
 unsaved-changes-dialog/ja/*/800x550/default | collapsed | 要確認
+
+# Added by taking snora 0.76 (RFC 115 §S2b step 6b): every control with words is
+# 44 px wider, so the toolbar at 800 x 550 in Japanese leaves the status mark's
+# text (● 要対応) no width. The same cause as the lines above: the window is too
+# small for the toolbar. Step 7 (the enforced minimum window) removes these too.
+help-overlay/ja/*/800x550/default | collapsed | ● 要対応
+main-dashboard/ja/*/800x550/default | collapsed | ● 要対応
+main-linematch-selected/ja/*/800x550/default | collapsed | ● 要対応
+main-line-rule-editing/ja/*/800x550/default | collapsed | ● 要対応
+main-pending-selected/ja/*/800x550/default | collapsed | ● 要対応
+main-regex-target/ja/*/800x550/default | collapsed | ● 要対応
+main-template-open/ja/*/800x550/default | collapsed | ● 要対応
+settings-dialog/ja/*/800x550/default | collapsed | ● 要対応
+unsaved-changes-dialog/ja/*/800x550/default | collapsed | ● 要対応

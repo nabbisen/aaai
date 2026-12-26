@@ -54,6 +54,7 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
         text(t!("nav_guard.cancel").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::NavGuardCancel)
     .id(KEEP_REVIEWING_ID)
@@ -66,6 +67,7 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
         text(t!("nav_guard.save_and_leave").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::NavGuardSaveAndLeave)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]))
@@ -80,6 +82,7 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
             text(t!("nav_guard.discard_and_leave").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::NavGuardDiscardAndLeave)
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]))
@@ -92,6 +95,7 @@ pub fn view<'a>(show_discard: bool, tokens: &'a Tokens) -> Element<'a, Message> 
             text(t!("nav_guard.more_choices").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::NavGuardRevealDiscard)
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.md]))

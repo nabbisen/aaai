@@ -11,7 +11,6 @@ use rust_i18n::t;
 
 use crate::app::{Message, SelectId};
 use aaai::profile::prefs::UserPrefs;
-use snora::LayoutDirection;
 
 /// The id of the dialog's first control, the theme drop-down. `App` focuses it
 /// when the dialog opens, so the landing spot is named and not whatever sat at
@@ -116,7 +115,7 @@ fn dialog<'a>(
                 .unwrap_or_default();
             Message::SettingsLanguageChanged(code)
         },
-        LayoutDirection::Ltr,
+        crate::i18n::layout_direction(),
     )
     .opened(open_select == Some(SelectId::SettingsLanguage))
     .on_open_change(|open| Message::SelectOpenChanged(SelectId::SettingsLanguage, open));
@@ -157,6 +156,7 @@ fn dialog<'a>(
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height)
                     .color(crate::style::to_iced(tokens.palette.text_muted)),
+                crate::i18n::layout_direction(),
             )
             .on_press(Message::SettingsIgnoreDirRemove(i))
             .padding(Padding::from([tokens.spacing.xs, tokens.spacing.sm]))
@@ -177,6 +177,7 @@ fn dialog<'a>(
         text(t!("settings.add_dir").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::SettingsIgnoreDirAdd)
     // It adds a row *before* itself, and a keyboard press must leave focus
@@ -200,6 +201,7 @@ fn dialog<'a>(
         text(t!("settings.cancel").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::CloseSettings)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]))
@@ -213,6 +215,7 @@ fn dialog<'a>(
         text(t!("settings.save").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::SaveSettings)
     .padding(Padding::from([tokens.spacing.sm, tokens.spacing.lg]));
@@ -277,7 +280,7 @@ fn dialog<'a>(
                 .unwrap_or(aaai::profile::prefs::Theme::Light);
             Message::SettingsThemeChanged(matched)
         },
-        LayoutDirection::Ltr,
+        crate::i18n::layout_direction(),
     )
     .id(iced::widget::Id::new(FIRST_FOCUS_ID))
     .opened(open_select == Some(SelectId::SettingsTheme))

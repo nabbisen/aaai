@@ -98,6 +98,7 @@ pub fn view<'a>(tokens: &'a Tokens) -> Element<'a, Message> {
         text(t!("help.close").to_string())
             .size(tokens.typography.label.size)
             .line_height(tokens.typography.label.line_height),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::CloseHelp)
     .id(FIRST_FOCUS_ID)

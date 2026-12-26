@@ -163,6 +163,7 @@ pub fn view<'a>(
             text(t!("toolbar.report_output").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(crate::app::Message::ExportReport)
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.xl]));
@@ -172,6 +173,7 @@ pub fn view<'a>(
             text(t!("dashboard.new_audit").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(crate::app::Message::BackToOpening)
         .padding(Padding::from([tokens.spacing.sm, tokens.spacing.xl]))

@@ -196,8 +196,11 @@ fn every_text_on_surface_pair_meets_its_preset_threshold() {
 use aaai::profile::prefs::Theme as AppTheme;
 use snora::design::contrast::composite_over;
 
-/// SC 1.4.11, non-text contrast.
-const RING_MIN: f32 = 3.0;
+/// The ring is `palette.focus`, and snora (0.75 on) both draws that colour and
+/// holds it to 4.5:1 in `Palette::check`; a colour under it is replaced by
+/// black or white. Asserting the same floor here is how we know the colour we
+/// chose is the colour drawn. (WCAG SC 1.4.11 asks 3:1; this is stricter.)
+const RING_MIN: f32 = 4.5;
 
 fn app_presets() -> [(&'static str, Tokens); 4] {
     let tokens = |t: AppTheme| crate::design_tokens::tokens_for(&t, iced::theme::Mode::Light);
@@ -234,17 +237,18 @@ fn own_fills(t: &Tokens) -> [(&'static str, Color, f32); 4] {
 fn the_focus_ring_is_visible_against_every_surface_in_every_preset() {
     let mut failures = Vec::new();
     for (name, t) in app_presets() {
+        // snora's own check of the palette we build, so that nothing it would
+        // replace at draw time is in our tokens.
+        let report = t.palette.check();
+        if !report.is_ok() {
+            failures.push(format!("{name}: Palette::check: {report}"));
+        }
         for (bg_name, bg) in background_roles(&t) {
-            for (ring_name, ring) in [
-                ("focus.ring_color", t.focus.ring_color),
-                ("palette.focus", t.palette.focus),
-            ] {
-                let ratio = contrast_ratio(ring, bg);
-                if ratio < RING_MIN {
-                    failures.push(format!(
-                        "{name}: {ring_name} on {bg_name} is {ratio:.2}:1, need >= {RING_MIN}:1"
-                    ));
-                }
+            let ratio = contrast_ratio(t.palette.focus, bg);
+            if ratio < RING_MIN {
+                failures.push(format!(
+                    "{name}: palette.focus on {bg_name} is {ratio:.2}:1, need >= {RING_MIN}:1"
+                ));
             }
         }
     }
@@ -262,7 +266,7 @@ fn the_focus_ring_is_visible_against_every_fill_of_our_own() {
         for (fill_name, role, alpha) in own_fills(&t) {
             for (bg_name, bg) in background_roles(&t) {
                 let fill = composite_over(Color { a: alpha, ..role }, bg);
-                let ratio = contrast_ratio(t.focus.ring_color, fill);
+                let ratio = contrast_ratio(t.palette.focus, fill);
                 if ratio < RING_MIN {
                     failures.push(format!(
                         "{name}: the ring on {fill_name} over {bg_name} is {ratio:.2}:1, need >= {RING_MIN}:1"
@@ -284,5 +288,5 @@ fn the_focus_ring_is_visible_against_every_fill_of_our_own() {
 fn the_ring_check_rejects_a_ring_that_matches_its_surface() {
     let t = Tokens::light();
     assert!(contrast_ratio(t.palette.surface, t.palette.surface) < RING_MIN);
-    assert!(contrast_ratio(t.focus.ring_color, t.palette.surface) >= RING_MIN);
+    assert!(contrast_ratio(t.palette.focus, t.palette.surface) >= RING_MIN);
 }

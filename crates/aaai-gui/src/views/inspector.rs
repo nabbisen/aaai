@@ -13,7 +13,6 @@ use aaai::{
     config::definition::{AuditStrategy, LineAction, RegexTarget},
     templates::library as tmpl,
 };
-use snora::LayoutDirection;
 
 pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> {
     let ins = &app.inspector;
@@ -142,6 +141,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
             .color(crate::style::to_iced(
                 app.design_tokens.palette.text_secondary,
             )),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::ToggleUsePattern)
     // The pattern field appears after it; focus stays here.
@@ -194,6 +194,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
                                 .size(app.design_tokens.typography.label.size)
                                 .line_height(app.design_tokens.typography.label.line_height)
                                 .font(iced::Font::MONOSPACE),
+                            crate::i18n::layout_direction(),
                         )
                         .on_press(Message::ApplyPatternSuggestion(s2))
                         .padding(iced::Padding::from([
@@ -309,7 +310,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         strategy_options,
         strategy_selected.as_ref(),
         |o: LocalizedOption<StrategyKind>| Message::StrategySelected(o.value),
-        LayoutDirection::Ltr,
+        crate::i18n::layout_direction(),
     )
     .opened(app.open_select == Some(SelectId::InspectorStrategy))
     .on_open_change(|open| Message::SelectOpenChanged(SelectId::InspectorStrategy, open));
@@ -332,7 +333,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
                 Message::ApplyTemplate(s)
             }
         },
-        LayoutDirection::Ltr,
+        crate::i18n::layout_direction(),
     )
     .opened(app.open_select == Some(SelectId::InspectorTemplate))
     .on_open_change(|open| Message::SelectOpenChanged(SelectId::InspectorTemplate, open));
@@ -528,6 +529,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
         .color(crate::style::to_iced(
             app.design_tokens.palette.text_secondary,
         )),
+        crate::i18n::layout_direction(),
     )
     .on_press(Message::ToggleAdvancedInspector)
     // The advanced fields appear after it; focus stays here.
@@ -571,6 +573,7 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
             text(t!("inspector.revert_to_pending").to_string())
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
+            crate::i18n::layout_direction(),
         )
         .on_press(Message::RevertSelectedEntry)
         .padding(iced::Padding::from([
@@ -703,7 +706,7 @@ fn build_strategy_form<'a>(
                         move |o: crate::util::LocalizedOption<LineAction>| {
                             Message::LineRuleActionChanged(i, o.value)
                         },
-                        LayoutDirection::Ltr,
+                        crate::i18n::layout_direction(),
                     )
                     .opened(open_select == Some(SelectId::InspectorLineAction))
                     .on_open_change(|open| {
@@ -719,6 +722,7 @@ fn build_strategy_form<'a>(
                         text("✕")
                             .size(tokens.typography.label.size)
                             .line_height(tokens.typography.label.line_height),
+                        crate::i18n::layout_direction(),
                     )
                     .on_press(Message::RemoveLineRule(i))
                     .padding(tokens.spacing.xs);
@@ -727,6 +731,7 @@ fn build_strategy_form<'a>(
                         text("✓")
                             .size(tokens.typography.label.size)
                             .line_height(tokens.typography.label.line_height),
+                        crate::i18n::layout_direction(),
                     )
                     .on_press(Message::EditRule(i))
                     .padding(tokens.spacing.xs);
@@ -796,6 +801,7 @@ fn build_strategy_form<'a>(
                             },
                             ..Default::default()
                         }),
+                        crate::i18n::layout_direction(),
                     )
                     .on_press(Message::EditRule(i))
                     .style({
@@ -813,6 +819,7 @@ fn build_strategy_form<'a>(
                     text(t!("inspector.add_rule").to_string())
                         .size(tokens.typography.label.size)
                         .line_height(tokens.typography.label.line_height),
+                    crate::i18n::layout_direction(),
                 )
                 .on_press(Message::AddLineRule)
                 // It adds a rule above itself, and opens it for editing (B5.4).
@@ -857,7 +864,7 @@ fn build_strategy_form<'a>(
                     |o: crate::util::LocalizedOption<RegexTarget>| Message::RegexTargetChanged(
                         o.value
                     ),
-                    LayoutDirection::Ltr,
+                    crate::i18n::layout_direction(),
                 )
                 .opened(open_select == Some(SelectId::InspectorRegexTarget))
                 .on_open_change(|open| {

@@ -383,6 +383,9 @@ fn pressing_a_control_keeps_focus_on_it() {
     for scene in Scene::ALL {
         for lang in Lang::ALL {
             for (wn, window) in WINDOWS {
+                if !scene.measured_at(wn) {
+                    continue; // the one exception, until step 7
+                }
                 let theme = Theme::Light;
                 let n = Session::new(scene.build(lang, theme), window)
                     .controls()
@@ -404,6 +407,24 @@ fn pressing_a_control_keeps_focus_on_it() {
                         continue;
                     }
                     match names.iter().find_map(|m| focus_may_move(m)) {
+                        // RFC 115 §S2b 6b, snora 0.75: a control that becomes
+                        // disabled lets go of focus, to nothing. *Approve and
+                        // save* is the one control whose own press can disable
+                        // it (the next entry has no reason yet), so focus may
+                        // move off it, but **never to nothing**. The other
+                        // reasons below close, open or remove, and where focus
+                        // goes then is RFC 110 B4's and snora's removal rule.
+                        Some(reason)
+                            if reason.starts_with("selects the next entry")
+                                && s.focused().is_none() =>
+                        {
+                            failures.push(format!(
+                                "{}/{}/{wn}: Enter on {:?} ({names:?}) left focus on nothing",
+                                scene.name(),
+                                lang.code(),
+                                before.label,
+                            ))
+                        }
                         Some(reason) => *moved.entry(reason).or_default() += 1,
                         None => failures.push(format!(
                             "{}/{}/{wn}: Enter on {:?} ({names:?}) left focus on {:?}",

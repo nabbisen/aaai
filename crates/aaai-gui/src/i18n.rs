@@ -12,3 +12,16 @@ pub const SUPPORTED_LOCALES: &[(&str, &str)] = &[("en", "English"), ("ja", "日�
 /// cell English between building it and measuring it.
 #[cfg(test)]
 pub(crate) static LOCALE_OWNER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The writing direction of the language in use: **the one place that
+/// answers it** (RFC 115 §S2b step 6b, snora 0.74).
+///
+/// snora's controls, selects and notices each take the direction as their
+/// last argument, because a disabled control's slash sits at the start of its
+/// words and which edge that is depends on it. Most of our views hold only
+/// the design tokens and not the `App`, and the locale is process-wide, so
+/// this is a function of the locale and not a field. `en` and `ja` are both
+/// left to right; a right-to-left language is added here and nowhere else.
+pub(crate) fn layout_direction() -> snora::LayoutDirection {
+    snora::LayoutDirection::Ltr
+}

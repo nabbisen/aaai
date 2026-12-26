@@ -99,6 +99,7 @@ fn build_tab_bar(
                 border: border_bottom,
                 ..Default::default()
             }),
+            crate::i18n::layout_direction(),
         )
         // Always pressable, the active tab included: a control with no press
         // is not a Tab stop, so pressing a tab used to take the keyboard's

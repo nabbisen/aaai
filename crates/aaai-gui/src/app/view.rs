@@ -51,6 +51,7 @@ impl App {
             .footer(footer)
             .toasts(self.toasts.clone())
             .toast_position(TOAST_POSITION)
+            .direction(crate::i18n::layout_direction())
             .on_close_modals(Message::CloseModals)
             .on_close_menus(Message::CloseMenus);
 
@@ -81,7 +82,7 @@ impl App {
                     t,
                     snora::design::Tone::Danger,
                     e.body.clone(),
-                    snora::LayoutDirection::Ltr,
+                    crate::i18n::layout_direction(),
                 )
                 .title(e.title.clone())
                 .dismiss(Message::DismissError(e.id))
@@ -183,6 +184,7 @@ impl App {
                     ]
                     .spacing(tokens.spacing.xs)
                     .align_y(Center),
+                    crate::i18n::layout_direction(),
                 )
                 .on_press(msg)
                 .id(id)
