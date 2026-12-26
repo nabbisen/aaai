@@ -14,6 +14,7 @@ route to v1.0.0).
 |---|---|---|
 | [117](draft/117-unmaintained-format-dependencies.md) | Replace the engine's unmaintained format dependencies (`chrono`, `serde_yaml`) | C0 · RISK-007, in progress |
 | [118](draft/118-flathub-distribution.md) | Flathub distribution — replaces the AUR idea; amends RFC 095 §9 | M4C · C1 · R1 |
+| [120](draft/120-release-pipeline.md) | Release pipeline — one tag publishes everywhere; the Store behind a switch | M4C · C1 · R1 |
 
 RFCs whose problem is recorded and whose design is not yet complete. Each states
 when it moves to `proposed/`.
