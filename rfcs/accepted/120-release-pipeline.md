@@ -111,7 +111,7 @@ credential unmasked there, because of a `\r`, while passing on Linux.
    *branch* rule accepted it. Then the branch, the run, its four deployment
    records and the control environment were deleted. No real tag was pushed,
    and no step read a secret.
-3. **crates.io trusted publishing**, for each of the three crates: repository
+3. **Done 2026-12-26 (owner, by their report):** **crates.io trusted publishing**, for each of the three crates: repository
    `nabbisen/aaai`, workflow `release.yaml`, environment `crates-io`. Only a
    signed-in crate owner can do it, and nobody can verify it from outside: the
    first publishing run is the proof.
