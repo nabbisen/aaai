@@ -281,6 +281,24 @@ adds snora text inputs, which are new Tab stops.
   cut.** Nothing to do; D's design stands.
 - Only snora's crates move; say which.
 
+### The one level-3 session (added 2026-12-27)
+
+The screen must be awake and unlocked, and the owner keeps it so **for one
+session of about an hour**. Earlier attempts failed because it was not
+(`focused-window` was `null`). So:
+
+- **Hold every real-window check for this one session**, after steps 6c and 4
+  are committed, so the captures show the finished UI.
+- **Before asking for it, build the binary** (under the heat guard), so no
+  build time falls inside the hour.
+- **Ask for it in the request for steps 6c and 4**: "ready for the level-3
+  session, about N minutes". The owner then names a time, and stays at the
+  machine to keep it awake and unlocked.
+- **In the hour, in this order:** step 8's presses (they decide what step 8
+  fixes); the six carried captures; step 4's own (the text inputs, in Japanese,
+  at the minimum window). If the hour runs out, stop and report what is left;
+  do not stretch it.
+
 ### Step 8 — focus after removals and closes (added 2026-12-27, review 111)
 
 **After a level-3 session, not from the headless harness.** For each case in
