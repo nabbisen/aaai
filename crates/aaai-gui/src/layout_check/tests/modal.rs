@@ -40,10 +40,6 @@ fn esc() -> (Key, Modifiers) {
     (Key::Named(Named::Escape), Modifiers::empty())
 }
 
-fn tab() -> Message {
-    Message::Traverse(Key::Named(Named::Tab), Modifiers::empty())
-}
-
 /// The variant's name: `SelectOpenChanged(..)` → `SelectOpenChanged`.
 fn name(m: &Message) -> String {
     let d = format!("{m:?}");
@@ -73,7 +69,7 @@ fn visit_all(s: &mut Session) -> Vec<Control> {
     let limit = s.controls().len() + 2;
     let mut seen: Vec<Control> = Vec::new();
     for _ in 0..limit {
-        s.run_known_task(tab());
+        s.press_tab(false);
         match s.focused() {
             None => break,
             Some(c) => {
@@ -275,7 +271,7 @@ fn t5_a_press_under_a_dialog_delivers_no_page_message() {
             for i in 0..n {
                 let mut s = Session::new(scene.build(Lang::En, Theme::Light), window);
                 for _ in 0..=i {
-                    s.run_known_task(tab());
+                    s.press_tab(false);
                 }
                 let Some(before) = s.focused() else { continue };
                 let msgs = s.tap(Key::Named(Named::Enter));
@@ -337,7 +333,9 @@ fn page_shortcuts() -> Vec<(&'static str, Key, Modifiers)> {
 fn t6_the_page_key_table_is_silent_while_a_dialog_is_open() {
     use crate::app::subscription::page_key_message;
     // The table itself: every page shortcut answers with no dialog, and with
-    // one open it answers nothing; Tab and Shift+Tab still move focus.
+    // one open it answers nothing. Tab and Shift+Tab are in neither case: snora
+    // answers them (0.77), and a table that answered them too would move focus
+    // twice.
     let mut failures = Vec::new();
     for (label, key, mods) in page_shortcuts() {
         if is_noop(&page_key_message(&key, mods, false)) {
@@ -353,11 +351,13 @@ fn t6_the_page_key_table_is_silent_while_a_dialog_is_open() {
         }
     }
     for mods in [Modifiers::empty(), Modifiers::SHIFT] {
-        let m = page_key_message(&Key::Named(Named::Tab), mods, true);
-        if !matches!(m, Message::Traverse(..)) {
-            failures.push(format!(
-                "Tab with {mods:?} under a dialog must still traverse, got {m:?}"
-            ));
+        for dialog in [true, false] {
+            let m = page_key_message(&Key::Named(Named::Tab), mods, dialog);
+            if !is_noop(&m) {
+                failures.push(format!(
+                    "Tab with {mods:?} (dialog open: {dialog}) must be left to snora, got {m:?}"
+                ));
+            }
         }
     }
     // Escape is snora's under a dialog: the table must not also answer it.
@@ -474,7 +474,7 @@ fn t7_escape_with_a_dialog_open_closes_it_and_changes_nothing_else() {
 fn tab_to(s: &mut Session, label: &str) {
     let n = s.controls().len();
     for _ in 0..n {
-        s.run_known_task(tab());
+        s.press_tab(false);
         if s.focused().is_some_and(|c| c.label.contains(label)) {
             return;
         }

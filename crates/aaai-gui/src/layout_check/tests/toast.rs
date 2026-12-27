@@ -151,10 +151,6 @@ fn standing_errors_are_in_the_layout_and_cover_nothing() {
     );
 }
 
-fn tab() -> Message {
-    Message::Traverse(Key::Named(Named::Tab), Modifiers::empty())
-}
-
 /// §S2b D, level 2: Tab reaches each notice's `×`; dismissing the focused one
 /// removes it and leaves a control focused.
 #[test]
@@ -178,7 +174,7 @@ fn tab_reaches_each_notice_close_and_dismissing_one_leaves_focus_on_a_control() 
     // Two Tabs reach the two closes, in reading order.
     let mut reached = Vec::new();
     for _ in 0..2 {
-        s.run_known_task(tab());
+        s.press_tab(false);
         let f = s.focused().expect("Tab focuses a control");
         assert!(
             in_region(&f) && f.label == "×",
@@ -229,7 +225,7 @@ fn an_error_appearing_does_not_move_focus() {
     };
     let mut target = None;
     for _ in 0..80 {
-        s.run_known_task(tab());
+        s.press_tab(false);
         if let Some(f) = s.focused()
             && is_unnamed(&f)
             && f.text_field

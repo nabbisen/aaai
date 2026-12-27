@@ -10,9 +10,10 @@
 //! 3. `the_unsaved_changes_dialog_opens_on_stay_here` — B5.3 (and B4).
 //! 4. `pressing_a_control_keeps_focus_on_it` — B5.4.
 //!
-//! **What the Tab checks cannot see.** A message is delivered to `App::update`
-//! directly (`Message::Traverse`), as the keyboard subscription would; the
-//! subscription's own key table is not run (`modal.rs` runs it). A control
+//! **What the Tab checks cannot see.** Tab is a key press into the interface
+//! (`Session::press_tab`): since snora 0.77 `render` answers it itself and the
+//! application wires nothing. The subscription's own key table is not run
+//! (`modal.rs` runs it, and asserts it answers no Tab). A control
 //! *beneath* a dialog used to be a Tab stop (B6); since RFC 110 snora's dialog
 //! layer takes the page out of the focus order, and
 //! `tab_visits_every_control_once_in_reading_order` asserts there are none.
@@ -23,15 +24,11 @@ use crate::app::Message;
 use crate::i18n::LOCALE_OWNER;
 use aaai::profile::prefs::Theme;
 use iced::Size;
-use iced::keyboard::{Key, Modifiers, key::Named};
+use iced::keyboard::{Key, key::Named};
 
 const WINDOW: Size = Size::new(1280.0, 720.0);
 const MIN: f32 = 44.0;
 const TOL: f32 = 0.5;
-
-fn tab() -> Message {
-    Message::Traverse(Key::Named(Named::Tab), Modifiers::empty())
-}
 
 fn enter() -> Key {
     Key::Named(Named::Enter)
@@ -158,7 +155,7 @@ fn same_column(a: iced::Rectangle, b: iced::Rectangle) -> bool {
 fn tab_through(s: &mut Session, n: usize) -> Vec<Control> {
     (0..n)
         .map(|_| {
-            s.run_known_task(tab());
+            s.press_tab(false);
             s.focused().expect("Tab left nothing focused mid-cycle")
         })
         .collect()
@@ -197,7 +194,7 @@ fn tab_visits_every_control_once_in_reading_order() {
             }
         }
         // After the last, focus leaves (snora's rule): nothing is focused.
-        s.run_known_task(tab());
+        s.press_tab(false);
         if s.focused().is_some() {
             failures.push(format!("{cell}: Tab after the last stop did not leave"));
         }
@@ -260,6 +257,52 @@ fn tab_visits_every_control_once_in_reading_order() {
 /// -tree row below the fold scrolls the row into view. Before snora 0.69 it
 /// left the focus on a row nobody could see. The test is not vacuous: it
 /// first checks that rows *are* below the fold before any Tab.
+/// RFC 115 §S2b step 6c: **one press moves focus one stop.** snora 0.77's
+/// `render` answers Tab, and so did we until that step; had both stayed, the
+/// first press would land on the second stop. Checked on a page and on a dialog
+/// (the two places the application used to wire the key), forward and back.
+#[test]
+fn one_tab_press_moves_focus_exactly_one_stop() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let index = |s: &mut Session| s.controls().iter().position(|c| c.focused);
+    let mut failures = Vec::new();
+    for scene in [
+        Scene::MainDashboard,
+        Scene::MainPendingSelected,
+        Scene::SettingsDialog,
+    ] {
+        let mut s = Session::new(scene.build(Lang::En, THEMES[0].1), WINDOW);
+        let cell = scene.name();
+        let stops = s.controls().len();
+        if stops < 4 {
+            failures.push(format!("{cell}: only {stops} stops, too few to tell"));
+            continue;
+        }
+        // Forward: the k-th press stands on the k-th stop (index k - 1).
+        for k in 0..4 {
+            s.press_tab(false);
+            let got = index(&mut s);
+            if got != Some(k) {
+                failures.push(format!(
+                    "{cell}: Tab press #{} stands on stop {got:?}, want {k}",
+                    k + 1
+                ));
+            }
+        }
+        // Back: Shift+Tab from stop 3 goes to stop 2, then 1.
+        for k in [2, 1] {
+            s.press_tab(true);
+            let got = index(&mut s);
+            if got != Some(k) {
+                failures.push(format!(
+                    "{cell}: Shift+Tab stands on stop {got:?}, want {k}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 fn tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
@@ -387,7 +430,7 @@ fn pressing_a_control_keeps_focus_on_it() {
                 for i in 0..n {
                     let mut s = Session::new(scene.build(lang, theme), window);
                     for _ in 0..=i {
-                        s.run_known_task(tab());
+                        s.press_tab(false);
                     }
                     let Some(before) = s.focused() else {
                         failures.push(format!("{}: Tab #{i} focused nothing", scene.name()));
@@ -463,7 +506,7 @@ fn closing_a_select_gives_focus_back_to_its_trigger() {
                 window,
             );
             for _ in 0..=i {
-                s.run_known_task(tab());
+                s.press_tab(false);
             }
             let Some(before) = s.focused() else { continue };
             if !before.label.contains('▾') {

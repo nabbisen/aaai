@@ -25,11 +25,12 @@ pub(super) fn dnd_sub() -> Subscription<Message> {
 /// table lives here, where a test can call it and the subscription only
 /// forwards (`page_key_event`).
 ///
-/// While a dialog is open (`any_modal_open`, RFC 110 §4.3) the table is silent
-/// except for Tab and Shift+Tab, which move between the dialog's own controls
-/// (snora takes the page out of that order). Every other key, **Escape
-/// included**, is `Noop` here: Escape belongs to snora's dialog layer, which
-/// publishes `CloseModals`, so there is one dismissal path and not two.
+/// While a dialog is open (`any_modal_open`, RFC 110 §4.3) the table is silent:
+/// every key, **Escape included**, is `Noop` here. Escape belongs to snora's
+/// dialog layer, which publishes `CloseModals`, so there is one dismissal path
+/// and not two. Tab and Shift+Tab are not ours at all since snora 0.77:
+/// `render` answers them itself, and a Tab that reached this table would move
+/// focus a second time.
 pub(crate) fn page_key_message(
     key: &iced::keyboard::Key,
     modifiers: iced::keyboard::Modifiers,
@@ -37,10 +38,7 @@ pub(crate) fn page_key_message(
 ) -> Message {
     use iced::keyboard::{Key, Modifiers, key::Named};
     if any_modal_open {
-        return match key.as_ref() {
-            Key::Named(Named::Tab) => Message::Traverse(key.clone(), modifiers),
-            _ => Message::Noop,
-        };
+        return Message::Noop;
     }
     match (key.as_ref(), modifiers) {
         (Key::Character("s"), m) if m.contains(Modifiers::CTRL) => Message::SaveDefinition,
@@ -53,10 +51,9 @@ pub(crate) fn page_key_message(
         (Key::Character("e"), m) if m.contains(Modifiers::CTRL) => Message::ExportReport,
         (Key::Named(Named::ArrowDown), _) => Message::SelectNext,
         (Key::Named(Named::ArrowUp), _) => Message::SelectPrev,
-        // RFC 106 Unit B, B3 — Tab and Shift+Tab move between controls,
-        // through snora (iced binds no Tab itself). They used to cycle the
-        // three panes; that moved to F6.
-        (Key::Named(Named::Tab), m) => Message::Traverse(key.clone(), m),
+        // Tab and Shift+Tab are not in this table: snora's `render` answers
+        // them (0.77), and a second answer here would move focus twice.
+        // (They used to cycle the three panes; that moved to F6.)
         // RFC 106 §5 — F6 / Shift+F6 cycle the panes.
         (Key::Named(Named::F6), m) => match snora::keyboard::cycle_zones(key.clone(), m) {
             Some(cycle) => Message::CycleZones(cycle),

@@ -1,13 +1,14 @@
 //! A small runtime for the keyboard checks (RFC 106 Unit B, B5).
 //!
 //! `iced_test::Simulator` can send events and read the tree, but it cannot run
-//! a widget **operation**, and Tab is one: iced binds no Tab, so the
-//! application answers the key with `snora::keyboard::traverse`, whose result
-//! is a `Task` holding a focus operation. The real runtime builds the
-//! interface, sends events, collects the messages, calls `update`, runs the
-//! operations the tasks carry on the next interface, and keeps the widgets'
-//! state between frames in a cache. This does exactly that, on the same
-//! headless renderer, and nothing else.
+//! a widget **operation**, and a focus move is one. Since snora 0.77 Tab is
+//! not ours: `snora::render` answers the key itself, inside the interface
+//! (`press_tab` is a key press and a redraw, nothing more). The dialogs' first
+//! focus is still a `Task` holding a focus operation. The real runtime builds
+//! the interface, sends events, collects the messages, calls `update`, runs
+//! the operations the tasks carry on the next interface, and keeps the
+//! widgets' state between frames in a cache. This does exactly that, on the
+//! same headless renderer, and nothing else.
 //!
 //! **What it deliberately does not do:** run a task that is not a widget
 //! operation. A `Task::perform` may open a file dialog or start an audit;
@@ -117,6 +118,21 @@ impl Session {
             );
         });
         messages
+    }
+
+    /// Tab (or Shift+Tab) as the window delivers it, with the redraw the
+    /// runtime sends after it. **snora's `render` answers the key itself**
+    /// (0.77): the application wires nothing, so this is a key press into the
+    /// interface and no `Message` of ours.
+    pub(super) fn press_tab(&mut self, shift: bool) {
+        use iced::keyboard::{Key, Modifiers, key::Named};
+        let mods = if shift {
+            Modifiers::SHIFT
+        } else {
+            Modifiers::empty()
+        };
+        let messages = self.press(Key::Named(Named::Tab), mods);
+        self.deliver(messages);
     }
 
     /// Press `key` with `modifiers` as the window would deliver it, and return

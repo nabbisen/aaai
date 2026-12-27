@@ -6,6 +6,13 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### Built against snora 0.77
+
+The Tab key is now answered by the toolkit itself, so the application no longer
+wires it: one press moves the keyboard to the next control, and Shift+Tab to
+the one before, as before. A long error message in a notice is no longer cut
+off, and a notice no longer covers the control the keyboard is on. (RFC 115)
+
 ### The window has a smallest size
 
 The window can no longer be made smaller than 876 × 660 pixels, and each of
