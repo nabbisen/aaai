@@ -74,9 +74,6 @@ fn each_cell(mut f: impl FnMut(Scene, Lang, (&'static str, Theme), (&'static str
         for lang in Lang::ALL {
             for theme in THEMES {
                 for window in WINDOWS {
-                    if !scene.measured_at(window.0) {
-                        continue;
-                    }
                     f(scene, lang, theme, window);
                 }
             }
@@ -268,7 +265,7 @@ fn tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = Session::new(
         Scene::MainPendingSelected.build(Lang::En, Theme::Light),
-        Size::new(800.0, 550.0),
+        crate::app::panes::MIN_WINDOW,
     );
     let at_rest = s.controls();
     let below_the_fold: Vec<usize> = at_rest
@@ -279,7 +276,7 @@ fn tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view() {
         .collect();
     assert!(
         !below_the_fold.is_empty(),
-        "no tree row is below the fold at 800 x 550: the scene no longer proves anything"
+        "no tree row is below the fold in the minimum window: the scene no longer proves anything"
     );
     let visited = tab_through(&mut s, at_rest.len());
     rust_i18n::set_locale("en");
@@ -383,9 +380,6 @@ fn pressing_a_control_keeps_focus_on_it() {
     for scene in Scene::ALL {
         for lang in Lang::ALL {
             for (wn, window) in WINDOWS {
-                if !scene.measured_at(wn) {
-                    continue; // the one exception, until step 7
-                }
                 let theme = Theme::Light;
                 let n = Session::new(scene.build(lang, theme), window)
                     .controls()
@@ -456,7 +450,7 @@ fn pressing_a_control_keeps_focus_on_it() {
 #[test]
 fn closing_a_select_gives_focus_back_to_its_trigger() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
-    for window in [Size::new(800.0, 550.0), Size::new(1280.0, 720.0)] {
+    for window in [crate::app::panes::MIN_WINDOW, Size::new(1280.0, 720.0)] {
         let mut s = Session::new(
             Scene::MainPendingSelected.build(Lang::En, Theme::Light),
             window,

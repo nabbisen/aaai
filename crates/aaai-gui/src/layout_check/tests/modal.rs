@@ -667,7 +667,7 @@ fn t10_a_click_does_not_pass_through_a_dialog_or_its_backdrop() {
                     _ => "Unsaved Changes",
                 };
                 let mut app = scene.build(Lang::En, Theme::Light);
-                app.window_size = window;
+                app.window_resized(window);
                 let mut sim = super::simulator(&app, window);
                 let found = super::probe::collect(&mut sim)
                     .into_iter()

@@ -216,7 +216,7 @@ impl App {
             Message::CloseMenus => self.close_menus(),
 
             Message::SystemThemeChanged(mode) => self.system_theme_changed(mode),
-            Message::WindowResized(size) => self.window_size = size,
+            Message::WindowResized(size) => self.window_resized(size),
 
             // ── Toasts ────────────────────────────────────────────────
             Message::DismissToast(id) => self.dismiss_toast(id),

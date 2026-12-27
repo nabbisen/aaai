@@ -8,7 +8,7 @@
 //! # What a cell is
 //!
 //! One screen × language (`en`, `ja`) × preset (`light`, `dark`, `hc-light`,
-//! `hc-dark`) × window (800 × 550, 1280 × 720) × text size (one value until
+//! `hc-dark`) × window (the enforced minimum, 1280 × 720) × text size (one value until
 //! RFC 115 §S3). Each is built from explicit state — never the developer's
 //! settings (gate S1; see `App::with_state`) — laid out by an
 //! `iced_test::Simulator` on the software renderer, and read back as
@@ -44,20 +44,20 @@
 //!   in both locale files and in the source's literals, and **fails loudly**,
 //!   naming them, if one has no glyph (`tests/fonts.rs`, §A4).
 //!
-//! # Known debt: a ratchet
+//! # No known debt
 //!
-//! It finds defects on day one. They are in `known_debt.txt`, one line each,
-//! and the list only shrinks: a defect not on it fails the test (fix the
-//! layout, do not add a line), and a listed defect that no longer occurs
-//! fails it too (delete the line). The same pattern as `target_size_check`.
+//! Every finding is a failure. RFC 115 §S2b emptied the list of known defects
+//! that the matrix found on its first day (the Main screen at 800 × 550, A, H,
+//! the Dashboard's cards): the window got an enforced minimum size, and the
+//! matrix's smallest cell is that size (`app::panes::MIN_WINDOW`).
 //!
 //! # Running it
 //!
 //! `cargo test -p aaai-gui layout_check`. `.cargo/config.toml` selects the
 //! software renderer (`ICED_TEST_BACKEND=tiny-skia`), so run the tests
-//! through cargo. Two developer dumps are `#[ignore]`d:
-//! `dump_debt_lines` (every finding, in `known_debt.txt` form) and
-//! `dump_one_cell` (`CELL=<id>`, every text target's bounds).
+//! through cargo. Developer dumps are `#[ignore]`d: `dump_one_cell`
+//! (`CELL=<id>`, every text target's bounds) and the measurements of
+//! `tests/minimum.rs` (the panes' and the window's minimums).
 //!
 //! Building a screen sets the process-wide `rust_i18n` locale, so every test
 //! that builds one holds `LOCALE_OWNER` for as long as it needs it, and the

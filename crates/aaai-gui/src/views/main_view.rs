@@ -29,7 +29,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     })
     .width(Length::Fill)
     .height(Length::Fill)
-    .spacing(app.design_tokens.spacing.xs)
+    .spacing(crate::app::panes::PANE_SPACING)
     .on_resize(6, Message::PaneResized);
 
     column![
@@ -644,23 +644,28 @@ fn build_file_row<'a>(
 
     let sicon = status_icon(far.status, &app.design_tokens, app.theme.is_high_contrast());
     let dtype_tag = diff_type_tag(far.diff.diff_type, &app.design_tokens);
-    let mut name_row = row![
+    // The name takes what the other marks leave (`Length::Fill`), so that a
+    // name longer than the pane wraps inside its own share and the status mark
+    // and the type tag at the ends keep theirs. With the name at its natural
+    // width, a long name took the whole row at some pane widths and left the
+    // tag none (found by RFC 115 §S2b step 7's width sweep).
+    let mut full_row = row![
         space().width(Length::Fixed(indent)),
         sicon,
         text(short)
             .size(app.design_tokens.typography.body_small.size)
             .line_height(app.design_tokens.typography.body_small.line_height)
-            .font(iced::Font::MONOSPACE),
+            .font(iced::Font::MONOSPACE)
+            .width(Length::Fill),
     ]
     .spacing(app.design_tokens.spacing.sm)
     .align_y(iced::Alignment::Center);
     if let Some(wb) = warn_badge {
-        name_row = name_row.push(wb);
+        full_row = full_row.push(wb);
     }
-
-    let full_row = row![name_row, space().width(Length::Fill), dtype_tag,]
-        .spacing(app.design_tokens.spacing.xs)
-        .align_y(iced::Alignment::Center);
+    let full_row = full_row
+        .push(dtype_tag)
+        .spacing(app.design_tokens.spacing.sm);
 
     let selected_bg = crate::style::to_iced(app.design_tokens.palette.accent);
     let bg = move |_: &iced::Theme| iced::widget::container::Style {

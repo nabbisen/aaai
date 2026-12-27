@@ -34,6 +34,7 @@ impl App {
                 .panes
                 .split(pane_grid::Axis::Vertical, right_pane, PaneKind::Inspector);
         }
+        crate::app::panes::fit(&mut self.panes, self.window_size.width);
         let result = aaai::AuditEngine::evaluate(&diffs, &definition);
         self.diffs = diffs;
         self.audit_result = Some(result);

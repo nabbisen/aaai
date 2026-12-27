@@ -90,6 +90,13 @@ pub(super) enum Defect {
     /// A scrollable's content overflows along an axis the scrollable does not
     /// scroll on, so part of the content can never be reached.
     Unreachable,
+    /// The label has a width, but one it cannot be read in: much narrower than
+    /// it is at ample width and narrower than [`SQUEEZE_MIN`], so that it
+    /// breaks into a column of one or two letters. RFC 115 §S2b step 7 added
+    /// this: a text laid out 0.8 px wide is not "collapsed" (that is under
+    /// [`TOL`]) and is not readable, and the stat cards of the Dashboard were
+    /// that wide at 1280 × 720.
+    Squeezed,
 }
 
 impl Defect {
@@ -99,6 +106,7 @@ impl Defect {
             Defect::Clipped => "clipped",
             Defect::OutsideWindow => "outside-window",
             Defect::Unreachable => "unreachable",
+            Defect::Squeezed => "squeezed",
         }
     }
 }
@@ -168,6 +176,59 @@ pub(super) fn label_findings(seen: &[Seen], window: Size) -> Vec<Finding> {
         if let Some(defect) = defect {
             out.push(Finding {
                 defect,
+                label: label.clone(),
+            });
+        }
+    }
+    out
+}
+
+/// The narrowest a text may be laid out, unless it is narrower by nature: a
+/// line must have room for two letters of the widest script we ship (a CJK
+/// character is about 16 px at body size). Below it a label wraps to one
+/// letter a line.
+pub(super) const SQUEEZE_MIN: f32 = 24.0;
+
+/// A label whose natural width is at most this is a *short label* (a button's
+/// words, a status mark, a count's caption): it is never broken across lines.
+/// Longer text may wrap, down to [`SQUEEZE_MIN`].
+pub(super) const SHORT_LABEL_MAX: f32 = 120.0;
+
+/// Assertion 1b — no label is squeezed narrower than it can be read in.
+/// `ample` is the same screen drawn in a window with room to spare, so each
+/// text's natural width is known; a text is paired with its twin by content
+/// and by its place among the texts of that content.
+pub(super) fn squeezed_findings(seen: &[Seen], ample: &[Seen]) -> Vec<Finding> {
+    fn by_content(seen: &[Seen]) -> std::collections::HashMap<&str, Vec<f32>> {
+        let mut m: std::collections::HashMap<&str, Vec<f32>> = std::collections::HashMap::new();
+        for s in seen {
+            if let Kind::Text(t) = &s.kind {
+                m.entry(t.as_str()).or_default().push(s.bounds.width);
+            }
+        }
+        m
+    }
+    let natural = by_content(ample);
+    let mut nth: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let mut out = Vec::new();
+    for s in seen {
+        let Kind::Text(label) = &s.kind else { continue };
+        if is_blank(label) {
+            continue;
+        }
+        let n = nth.entry(label.as_str()).or_default();
+        let at_ample = natural.get(label.as_str()).and_then(|w| w.get(*n)).copied();
+        *n += 1;
+        let Some(at_ample) = at_ample else { continue };
+        // Collapsed has its own finding; this one is for what has width.
+        let needs = if at_ample <= SHORT_LABEL_MAX {
+            at_ample
+        } else {
+            SQUEEZE_MIN
+        };
+        if s.bounds.width >= TOL && s.bounds.width + TOL < needs {
+            out.push(Finding {
+                defect: Defect::Squeezed,
                 label: label.clone(),
             });
         }
@@ -328,6 +389,33 @@ mod rules_tests {
     }
 
     const WINDOW: Size = Size::new(800.0, 550.0);
+
+    #[test]
+    fn a_short_label_laid_out_narrower_than_it_is_squeezed() {
+        // "● 要対応" is 70 px at ample width; 30 px breaks it in two.
+        let ample = [text("● 要対応", rect(0.0, 0.0, 70.0, 17.0), None)];
+        let narrow = [text("● 要対応", rect(0.0, 0.0, 30.0, 34.0), None)];
+        let f = squeezed_findings(&narrow, &ample);
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].defect, Defect::Squeezed);
+        assert!(squeezed_findings(&ample, &ample).is_empty());
+    }
+
+    #[test]
+    fn a_long_text_may_wrap_but_not_below_two_letters_wide() {
+        let ample = [text("A long sentence", rect(0.0, 0.0, 400.0, 17.0), None)];
+        let wrapped = [text("A long sentence", rect(0.0, 0.0, 90.0, 51.0), None)];
+        let squeezed = [text("A long sentence", rect(0.0, 0.0, 10.0, 200.0), None)];
+        assert!(squeezed_findings(&wrapped, &ample).is_empty());
+        assert_eq!(squeezed_findings(&squeezed, &ample).len(), 1);
+    }
+
+    #[test]
+    fn a_text_with_no_width_is_collapsed_not_squeezed() {
+        let ample = [text("Open", rect(0.0, 0.0, 40.0, 17.0), None)];
+        let none = [text("Open", rect(0.0, 0.0, 0.0, 17.0), None)];
+        assert!(squeezed_findings(&none, &ample).is_empty());
+    }
 
     #[test]
     fn a_label_fully_inside_the_window_passes() {

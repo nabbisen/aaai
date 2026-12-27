@@ -42,10 +42,13 @@ pub(super) const THEMES: [(&str, AppTheme); 4] = [
     ("hc-dark", AppTheme::HighContrastDark),
 ];
 
-/// 800 × 550 is the smallest window RFC 099 T8 made usable; 1280 × 720 is the
-/// size the application opens at (RFC 115 §S0).
+/// The smallest window is the application's enforced minimum
+/// (`app::panes::MIN_WINDOW`, RFC 115 §S2b step 7), the one constant that
+/// `main.rs` hands to the window system: what the matrix proves clean is what a
+/// reader can reach. 1280 × 720 is the size the application opens at (§S0).
+/// RFC 099 T8's "800 × 550 is usable" is superseded.
 pub(super) const WINDOWS: [(&str, Size); 2] = [
-    ("800x550", Size::new(800.0, 550.0)),
+    ("minimum", crate::app::panes::MIN_WINDOW),
     ("1280x720", Size::new(1280.0, 720.0)),
 ];
 
@@ -82,6 +85,11 @@ pub(super) enum Scene {
     MainTwoErrors,
     /// Main, an audit result, nothing selected: the Dashboard fills the middle.
     MainDashboard,
+    /// Main, a Pending entry selected, and the status legend open: the legend
+    /// is drawn inline under the filter bar, so this is the tallest the
+    /// chrome above the panes gets (RFC 115 §S2b step 7 measures the minimum
+    /// height with it).
+    MainLegendOpen,
     /// Main, a Pending entry selected: diff view and inspector.
     MainPendingSelected,
     /// Main, an approved `LineMatch` entry selected: the richest inspector.
@@ -99,11 +107,12 @@ pub(super) enum Scene {
 }
 
 impl Scene {
-    pub(super) const ALL: [Scene; 13] = [
+    pub(super) const ALL: [Scene; 14] = [
         Scene::OpeningEmpty,
         Scene::OpeningRecentLongPath,
         Scene::OpeningFoldersChosen,
         Scene::MainTwoErrors,
+        Scene::MainLegendOpen,
         Scene::MainDashboard,
         Scene::MainPendingSelected,
         Scene::MainLineMatchSelected,
@@ -115,24 +124,13 @@ impl Scene {
         Scene::UnsavedChangesDialog,
     ];
 
-    /// Whether the matrix measures this screen in the window named `window`.
-    ///
-    /// **One exception, and it ends with RFC 115 §S2b step 7.** Main with two
-    /// standing errors is not measured at 800 × 550: two errors take about 220
-    /// px of its 550, and the tree pane is left 45 px tall (a row is then 0.8 px
-    /// short of its viewport after Tab). That window is the one step 7 replaces
-    /// with the derived minimum, which is where the error region's height is
-    /// bounded; the scene is measured there. At 1280 × 720 it is clean.
-    pub(super) fn measured_at(self, window: &str) -> bool {
-        !(self == Scene::MainTwoErrors && window == "800x550")
-    }
-
     pub(super) fn name(self) -> &'static str {
         match self {
             Scene::OpeningEmpty => "opening-empty",
             Scene::OpeningRecentLongPath => "opening-recent-long-path",
             Scene::OpeningFoldersChosen => "opening-folders-chosen",
             Scene::MainTwoErrors => "main-two-errors",
+            Scene::MainLegendOpen => "main-legend-open",
             Scene::MainDashboard => "main-dashboard",
             Scene::MainPendingSelected => "main-pending-selected",
             Scene::MainLineMatchSelected => "main-linematch-selected",
@@ -191,6 +189,13 @@ impl Scene {
             | Scene::UnsavedChangesDialog
             | Scene::SettingsDialog => {
                 load_main(&mut app);
+            }
+            Scene::MainLegendOpen => {
+                load_main(&mut app);
+                let idx = pending_index(&app);
+                let _ = app.update(Message::SelectEntry(idx));
+                let _ = app.update(Message::ToggleStatusLegend);
+                assert!(app.status_legend_open);
             }
             Scene::MainPendingSelected => {
                 load_main(&mut app);

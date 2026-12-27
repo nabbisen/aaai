@@ -56,7 +56,14 @@ impl App {
     }
 
     pub(in crate::app) fn pane_resized(&mut self, e: pane_grid::ResizeEvent) {
-        self.panes.resize(e.split, e.ratio);
+        crate::app::panes::drag(&mut self.panes, self.window_size.width, e);
+    }
+
+    /// The runtime reports the window's size: the panes are held to their
+    /// minimums in the new width (`panes::fit`).
+    pub(crate) fn window_resized(&mut self, size: iced::Size) {
+        self.window_size = size;
+        crate::app::panes::fit(&mut self.panes, size.width);
     }
 
     pub(in crate::app) fn pane_focused(&mut self, p: pane_grid::Pane) {

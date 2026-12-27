@@ -49,7 +49,12 @@ pub fn view<'a>(
             tokens
         ),
     ]
-    .spacing(tokens.spacing.md);
+    // The cards wrap onto further lines when the pane is too narrow for five in
+    // a row (RFC 115 §S2b step 7): at 1280 x 720 the pane is 320 px, and five
+    // `FillPortion` cards left each 5 px of room for its number and its label.
+    .spacing(tokens.spacing.md)
+    .wrap()
+    .vertical_spacing(tokens.spacing.md);
 
     // ── Verdict banner ────────────────────────────────────────────────
     let (verdict_text, verdict_color) = if s.is_passing() {
@@ -223,6 +228,10 @@ pub fn view<'a>(
         .into()
 }
 
+/// A summary card's width: its number and its label (the longest is "チェックできません"
+/// or "Couldn't check"), and the padding the card carries.
+const STAT_CARD_W: f32 = 152.0;
+
 fn stat_card<'a>(
     label: String,
     count: usize,
@@ -252,7 +261,7 @@ fn stat_card<'a>(
         .width(Length::Fill),
     )
     .padding(Padding::from([tokens.spacing.lg, tokens.spacing.lg]))
-    .width(Length::FillPortion(1))
+    .width(Length::Fixed(STAT_CARD_W))
     .style(move |_| iced::widget::container::Style {
         background: Some(iced::Background::Color(card_bg)),
         border: iced::Border {

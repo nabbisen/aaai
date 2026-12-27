@@ -94,7 +94,22 @@ fn region_problems(app: App, window: Size) -> Vec<String> {
             }
         }
     }
-    if own.len() != notice_texts.len() {
+    // At its bound the region scrolls (RFC 115 §S2b step 7): the newest notice
+    // is shown, the rest are reached by scrolling, which the matrix's
+    // reachability check holds. Below its bound every text is on it.
+    let bound = crate::app::panes::error_region_max_h(window.height);
+    if region.height > bound + probe::TOL {
+        out.push(format!(
+            "the region is {} px tall, over its bound of {bound}",
+            region.height
+        ));
+    }
+    let at_bound = region.height + probe::TOL >= bound;
+    if at_bound {
+        if own.is_empty() {
+            out.push("the region is at its bound and shows no notice text".into());
+        }
+    } else if own.len() != notice_texts.len() {
         out.push(format!(
             "{} of the notices' {} texts are on the region",
             own.len(),
@@ -116,7 +131,7 @@ fn standing_errors_are_in_the_layout_and_cover_nothing() {
             for (tn, theme) in THEMES {
                 for (wn, window) in WINDOWS {
                     let mut app = scene.build(lang, theme);
-                    app.window_size = window;
+                    app.window_resized(window);
                     if app.errors.is_empty() {
                         stand_two_errors(&mut app);
                     }
@@ -147,7 +162,7 @@ fn tab_reaches_each_notice_close_and_dismissing_one_leaves_focus_on_a_control() 
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let window = WINDOWS[1].1;
     let mut app = Scene::MainTwoErrors.build(Lang::En, THEMES[0].1);
-    app.window_size = window;
+    app.window_resized(window);
     let mut s = Session::new(app, window);
     let region = s
         .named()
@@ -206,7 +221,7 @@ fn an_error_appearing_does_not_move_focus() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let window = WINDOWS[1].1;
     let mut app = Scene::MainPendingSelected.build(Lang::En, THEMES[0].1);
-    app.window_size = window;
+    app.window_resized(window);
     let mut s = Session::new(app, window);
     let is_unnamed = |c: &super::session::Control| {
         c.id.as_ref()

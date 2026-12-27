@@ -51,6 +51,8 @@ fn main() -> iced::Result {
     // about the window is set here, deliberately.
     .window(iced::window::Settings {
         size: iced::Size::new(1280.0, 720.0),
+        // RFC 115 §S2b E — the smallest window is a size the app works at.
+        min_size: Some(app::panes::MIN_WINDOW),
         ..Default::default()
     })
     .title(|app: &app::App| {

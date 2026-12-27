@@ -6,6 +6,31 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### The window has a smallest size
+
+The window can no longer be made smaller than 876 × 660 pixels, and each of
+the three panes (the file tree, the middle pane and the inspector) can no longer
+be dragged narrower than what its words need. Below those sizes the screen used
+to run out of room: the counts on the Dashboard shrank to a sliver, the status
+mark beside the toolbar broke into two lines, and the buttons at the bottom of
+a pane could lose all their height. Now what you can reach is what was checked.
+The same size is the smallest one the layout checks run at. The error bar at the
+top takes at most the room that is left once the panes keep their minimum
+height; beyond that the errors scroll inside it. The Dashboard's five count
+cards wrap onto further lines when the pane is too narrow for all five in a
+row, the rule-suggestion buttons in the inspector wrap in the same way, and a
+file name in the tree wraps inside its own share of the row, so the type mark at
+the end of the row always has room. (RFC 115)
+
+### Built against snora 0.76
+
+Every button, chip and control that has words is 44 px wider than before, in
+every state, so that a disabled one can show a slash beside its words without
+anything moving. The keyboard focus ring is the theme's focus colour, held to a
+4.5:1 contrast on every surface in all four themes. A control that is too
+small to be seen is no longer a Tab stop and cannot be pressed. The writing
+direction is answered in one place (`i18n::layout_direction`). (RFC 115)
+
 ### Errors appear in a bar at the top and stay until closed
 
 An error (a failed save, a failed re-run, a report that could not be written)

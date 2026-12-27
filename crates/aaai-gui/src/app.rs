@@ -351,6 +351,8 @@ impl App {
 mod message;
 pub use message::Message;
 
+pub(crate) mod panes;
+
 pub(crate) mod subscription;
 mod toast;
 pub(crate) use toast::ToastKind;

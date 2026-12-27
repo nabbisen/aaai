@@ -208,7 +208,12 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
                         .into()
                     })
                     .collect();
-                let chip_row = iced::widget::row(chips).spacing(app.design_tokens.spacing.xs);
+                // A row of our own with more chips than fit: snora does not wrap
+                // it (0.76), and a chip with no room is no Tab stop. It wraps.
+                let chip_row = iced::widget::row(chips)
+                    .spacing(app.design_tokens.spacing.xs)
+                    .wrap()
+                    .vertical_spacing(app.design_tokens.spacing.xs);
                 Some(
                     column![label, chip_row]
                         .spacing(app.design_tokens.spacing.xs)

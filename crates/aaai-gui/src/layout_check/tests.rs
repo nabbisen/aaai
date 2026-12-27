@@ -1,9 +1,9 @@
 //! RFC 106 Unit A — the level-2 layout harness. See [`super`] for what it
 //! checks and what it cannot see.
 
-mod debt;
 mod fonts;
 mod keyboard;
+mod minimum;
 mod modal;
 mod probe;
 mod scenes;
@@ -26,7 +26,7 @@ use crate::i18n::LOCALE_OWNER;
 // ── One cell ─────────────────────────────────────────────────────────────
 
 /// A point in the matrix. `id()` is the cell's name everywhere: in failure
-/// messages and in the known-debt list.
+/// messages.
 #[derive(Debug, Clone, Copy)]
 struct Cell {
     scene: Scene,
@@ -55,9 +55,6 @@ fn all_cells() -> Vec<Cell> {
         for lang in Lang::ALL {
             for theme in THEMES {
                 for window in WINDOWS {
-                    if !scene.measured_at(window.0) {
-                        continue;
-                    }
                     for text in TEXT_SIZES {
                         cells.push(Cell {
                             scene,
@@ -80,17 +77,34 @@ fn simulator(app: &App, size: Size) -> Simulator<'_, Message> {
 
 /// Render one cell and report everything wrong with it.
 fn check_cell(cell: &Cell) -> Vec<Finding> {
+    check_cell_with_panes(cell, None)
+}
+
+/// [`check_cell`], with the three panes laid out at exactly these widths
+/// instead of where the app puts them (`minimum.rs` measures a pane's smallest
+/// width this way).
+fn check_cell_with_panes(cell: &Cell, panes: Option<[f32; 3]>) -> Vec<Finding> {
     fonts::install_bundled_only();
     let mut app = cell.scene.build(cell.lang, cell.theme.1);
     (cell.text.apply)(&mut app);
+    check_app(cell, app, panes)
+}
+
+/// [`check_cell`] for an `App` the caller has already put in a state of its
+/// own (`minimum.rs` stands five errors on one).
+fn check_app(cell: &Cell, mut app: App, panes: Option<[f32; 3]>) -> Vec<Finding> {
     let size = cell.window.1;
-    app.window_size = size; // the runtime tells the app (RFC 110)
+    app.window_resized(size); // the runtime tells the app (RFC 110)
+    if let Some(w) = panes {
+        crate::app::panes::set_widths(&mut app.panes, size.width, w);
+    }
 
     let mut sim = simulator(&app, size);
     let seen = probe::collect(&mut sim);
     drop(sim);
 
     let mut findings = probe::label_findings(&seen, size);
+    findings.extend(probe::squeezed_findings(&seen, &ample_texts(cell)));
 
     // Assertion 2. Under a dialog the page's own scrollables are covered by
     // snora's dim, which contains the pointer: they are the page-only scene's.
@@ -99,7 +113,7 @@ fn check_cell(cell: &Cell) -> Vec<Finding> {
         Scene::SettingsDialog | Scene::HelpOverlay | Scene::UnsavedChangesDialog
     ) {
         let mut page = Scene::MainDashboard.build(cell.lang, cell.theme.1);
-        page.window_size = size;
+        page.window_resized(size);
         let mut sim = simulator(&page, size);
         probe::collect(&mut sim)
             .into_iter()
@@ -118,33 +132,15 @@ fn check_cell(cell: &Cell) -> Vec<Finding> {
     findings
 }
 
-/// Every finding of the whole matrix as `known_debt.txt` lines:
-/// `cargo test -p aaai-gui layout_check -- --ignored --nocapture dump_debt_lines`.
-/// This is how the file was first written; after that it only has lines
-/// deleted (the ratchet), never regenerated.
-#[test]
-#[ignore = "a developer's dump, not a check"]
-fn dump_debt_lines() {
-    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
-    ensure_tiny_skia();
-    let found = found_keys();
-    for line in debt::compress(&found, &theme_names()) {
-        println!("{line}");
-    }
-    rust_i18n::set_locale("en");
-}
-
-fn theme_names() -> Vec<&'static str> {
-    THEMES.iter().map(|t| t.0).collect()
-}
-
-/// What the screens show now, as ratchet keys.
-fn found_keys() -> BTreeSet<debt::Key> {
-    let mut out = BTreeSet::new();
-    for cell in all_cells() {
-        out.extend(debt::keys(&cell.id(), &check_cell(&cell)));
-    }
-    out
+/// The same screen in a window with room to spare, for each text's natural
+/// width (`probe::squeezed_findings`).
+fn ample_texts(cell: &Cell) -> Vec<probe::Seen> {
+    let mut app = cell.scene.build(cell.lang, cell.theme.1);
+    (cell.text.apply)(&mut app);
+    let ample = Size::new(3200.0, cell.window.1.height);
+    app.window_resized(ample);
+    let mut sim = simulator(&app, ample);
+    probe::collect(&mut sim)
 }
 
 /// The headless renderer must be the software one; see `.cargo/config.toml`.
@@ -167,7 +163,7 @@ fn dump_one_cell() {
         .find(|c| c.id() == want)
         .expect("no such cell");
     let mut app = cell.scene.build(cell.lang, cell.theme.1);
-    app.window_size = cell.window.1;
+    app.window_resized(cell.window.1);
     let mut sim = simulator(&app, cell.window.1);
     for s in probe::collect(&mut sim) {
         match &s.kind {
@@ -197,13 +193,11 @@ fn dump_one_cell() {
 
 // ── The checks ───────────────────────────────────────────────────────────
 
-const KNOWN_DEBT: &str = include_str!("known_debt.txt");
-
-/// RFC 106 Unit A §A3 — every label fully visible and every scrollable's
-/// content reachable, in every cell, against the known-debt list. A defect
-/// not on the list fails; a listed defect that no longer occurs fails too.
+/// RFC 106 Unit A §A3 — every label fully visible and readable, and every
+/// scrollable's content reachable, in every cell. **There is no list of known
+/// defects** (RFC 115 §S2b emptied it): a finding is a failure.
 #[test]
-fn every_cell_matches_the_known_debt_and_nothing_else() {
+fn every_cell_is_clean() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     ensure_tiny_skia();
     // Measure only with the faces the harness brings, and only after proving
@@ -216,27 +210,32 @@ fn every_cell_matches_the_known_debt_and_nothing_else() {
     );
 
     let started = std::time::Instant::now();
-    let found = found_keys();
+    let cells = all_cells();
+    let mut found: Vec<String> = Vec::new();
+    for cell in &cells {
+        for f in check_cell(cell) {
+            found.push(format!("{} | {} | {}", cell.id(), f.defect.name(), f.label));
+        }
+    }
     println!(
-        "level-2 harness: {} cells in {:?}, {} findings on the known-debt list",
-        all_cells().len(),
+        "level-2 harness: {} cells in {:?}, {} findings",
+        cells.len(),
         started.elapsed(),
         found.len()
     );
     rust_i18n::set_locale("en");
-
-    let ids: Vec<String> = all_cells().iter().map(Cell::id).collect();
-    let rows = debt::parse(KNOWN_DEBT).unwrap_or_else(|e| panic!("known_debt.txt: {e}"));
-    let listed = debt::expand(&rows, &ids).unwrap_or_else(|e| panic!("known_debt.txt: {e}"));
-    if let Err(msg) = debt::ratchet(&found, &listed, &theme_names()) {
-        panic!("{msg}");
-    }
+    assert!(
+        found.is_empty(),
+        "{} finding(s) in the layout matrix (`cell | defect | label`); fix the layout:\n{}",
+        found.len(),
+        found.join("\n")
+    );
 }
 
 /// §A5 question 2 — the harness sees a label that is clipped. RFC 115 finding A
 /// (the recent project's `Open` and `×` laid out with no width) was the screen
 /// that proved it; with A fixed (§S2b step 3), the proof is this synthetic
-/// case, and the fix is held by `every_cell_matches_the_known_debt_and_nothing_else`
+/// case, and the fix is held by `every_cell_is_clean`
 /// (no list) and by the next test.
 #[test]
 fn a_label_with_no_width_is_reported_as_collapsed() {
@@ -271,7 +270,7 @@ fn the_long_path_screen_keeps_the_recent_project_buttons_readable() {
             Lang::Ja => ["開く", "×"],
         };
         let mut app = cell.scene.build(cell.lang, cell.theme.1);
-        app.window_size = cell.window.1;
+        app.window_resized(cell.window.1);
         let mut sim = simulator(&app, cell.window.1);
         let seen = probe::collect(&mut sim);
         drop(sim);
@@ -291,9 +290,10 @@ fn the_long_path_screen_keeps_the_recent_project_buttons_readable() {
 }
 
 /// RFC 115 §S2b item F — the coach line's dismiss button keeps its label,
-/// whatever the coach text's length. Independent of the known-debt list: it
-/// holds the worst case (the long Japanese sentence in the 200 px pane of an
-/// 800 x 550 window) and the two other cells the defect used to show in.
+/// whatever the coach text's length. Independent of the matrix's findings: it
+/// holds the worst case (the long Japanese sentence in the narrowest middle
+/// pane, in the minimum window) and the two other cells the defect used to
+/// show in.
 ///
 /// The button's label must be on the screen with width, and must not be among
 /// the findings. Its height is RFC 106 Unit B's, and is not asserted here.
@@ -302,9 +302,9 @@ fn the_coach_dismiss_button_keeps_its_label() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     ensure_tiny_skia();
     let cells = [
-        ("ja", "了解", "main-dashboard/ja/light/800x550/default"),
+        ("ja", "了解", "main-dashboard/ja/light/minimum/default"),
         ("ja", "了解", "main-dashboard/ja/light/1280x720/default"),
-        ("en", "Got it", "main-dashboard/en/light/800x550/default"),
+        ("en", "Got it", "main-dashboard/en/light/minimum/default"),
     ];
     let mut problems = Vec::new();
     for (_, label, id) in cells {
@@ -314,7 +314,7 @@ fn the_coach_dismiss_button_keeps_its_label() {
             .expect("the coach cell exists");
         let findings = check_cell(&cell);
         let mut app = cell.scene.build(cell.lang, cell.theme.1);
-        app.window_size = cell.window.1;
+        app.window_resized(cell.window.1);
         let mut sim = simulator(&app, cell.window.1);
         let widths: Vec<f32> = probe::collect(&mut sim)
             .iter()
@@ -337,25 +337,19 @@ fn the_coach_dismiss_button_keeps_its_label() {
 }
 
 /// The matrix is what RFC 106 §A3 says it is, so a refactor cannot quietly
-/// shrink it: thirteen screens (RFC 106 Unit C added the three that draw the inspector's other selects; RFC 115 §S2b H added the Opening screen with folders chosen; §S2b D added Main with two standing errors), two languages, four presets, two window sizes,
+/// shrink it: fourteen screens (§S2b step 7 added Main with the status legend open) (RFC 106 Unit C added the three that draw the inspector's other selects; RFC 115 §S2b H added the Opening screen with folders chosen; §S2b D added Main with two standing errors), two languages, four presets, two window sizes,
 /// and a text-size axis that is present (with one value, until RFC 115 §S3).
 #[test]
 fn the_matrix_has_every_axis_and_every_screen() {
-    assert_eq!(Scene::ALL.len(), 13);
+    assert_eq!(Scene::ALL.len(), 14);
     assert_eq!(Lang::ALL.len(), 2);
     assert_eq!(THEMES.len(), 4);
     assert_eq!(WINDOWS.len(), 2);
     assert_eq!(
         all_cells().len(),
-        Scene::ALL
-            .iter()
-            .map(|s| WINDOWS.iter().filter(|w| s.measured_at(w.0)).count())
-            .sum::<usize>()
-            * Lang::ALL.len()
-            * THEMES.len()
-            * TEXT_SIZES.len()
+        Scene::ALL.len() * WINDOWS.len() * Lang::ALL.len() * THEMES.len() * TEXT_SIZES.len()
     );
     let ids: BTreeSet<String> = all_cells().iter().map(Cell::id).collect();
     assert_eq!(ids.len(), all_cells().len(), "cell ids must be unique");
-    assert!(ids.contains("main-dashboard/ja/hc-dark/800x550/default"));
+    assert!(ids.contains("main-dashboard/ja/hc-dark/minimum/default"));
 }

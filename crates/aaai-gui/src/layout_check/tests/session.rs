@@ -54,7 +54,7 @@ impl Session {
     pub(super) fn new(mut app: App, size: Size) -> Self {
         super::fonts::install_bundled_only();
         // The runtime tells the application its window's size (RFC 110).
-        app.window_size = size;
+        app.window_resized(size);
         let backend = std::env::var("ICED_TEST_BACKEND").ok();
         let renderer = iced_test::futures::futures::executor::block_on(Renderer::new(
             Font::with_name("Fira Sans"),

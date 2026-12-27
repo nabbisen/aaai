@@ -89,11 +89,17 @@ impl App {
                 .render(),
             );
         }
+        // Bounded (RFC 115 §S2b E): at most what is left once the panes keep
+        // their minimum height; beyond that the errors scroll inside the
+        // region. snora brings the focused `×` into view.
         Some(
-            iced::widget::container(col)
+            iced::widget::container(iced::widget::scrollable(col))
                 .id(iced::widget::Id::new(ERROR_REGION_ID))
                 .padding(t.spacing.md)
                 .width(iced::Length::Fill)
+                .max_height(crate::app::panes::error_region_max_h(
+                    self.window_size.height,
+                ))
                 .into(),
         )
     }
