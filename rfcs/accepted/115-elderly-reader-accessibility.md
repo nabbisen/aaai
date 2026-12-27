@@ -352,6 +352,11 @@ found by RFC 106 Unit A's headless layout check. F goes first.**
   enforced minimum window, derived from the panes' minimum widths, and the
   matrix's smallest cell is that minimum.** Design and reasons:
   `rfcs/handoffs/115-elderly-reader-accessibility/s2b-main.md` §Step 7.
+  **Implemented 2026-12-27 (`1d851b6`): the minimum window is 876 × 660**,
+  derived and measured. The toolbar decides the width; the status legend and
+  one standing error decide the height. **RFC 099 T8's "800 × 550 is usable"
+  is superseded.** The layout known-debt list is deleted: every cell is
+  clean.
   **Evidence, 2026-12-15 (review request 106, item 1):** at the 300 px width the
   compositor allows, the inspector is a few characters wide and the toolbar clips
   *Save report* and *Undo* off the edge. Below about 600 px the Main screen is

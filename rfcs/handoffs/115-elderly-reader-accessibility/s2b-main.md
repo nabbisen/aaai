@@ -61,6 +61,12 @@ its entry**, and keep the assertion, now with no exception.
 
 ### Step 4 — B, C and the 44 px targets
 
+**Also in this step (review 111):** the panes' **opening** widths. Today they
+open at 50 / 25 / 25, so the file tree, which needs the least width, gets the
+most. Propose opening widths derived from `app/panes.rs`'s minimums, measured
+at 1280 × 720 in both languages, and say what each pane gains. One constant
+set, beside the minimums.
+
 - **B:** `.text_size(11)` and `.text_size(13)` move to typography roles. Extend
   RFC 099's V1 grep to `.text_size(`, so the next literal fails CI.
 - **The 12 controls:** text inputs (36.8 px), pick lists (34.9 px), and the two
@@ -251,6 +257,41 @@ window, the panes keep their minimum height and the matrix is clean.
 CHANGELOG: the window has a minimum size; toasts' position, if step 5 moved
 them; controls 44 px high.
 
+### Step 6c — take snora 0.77 before step 4 (added 2026-12-27)
+
+**`render` now answers Tab and Shift+Tab itself.** Letter:
+`.git-exclude/upstream/snora/receive/0.77.0/snora-0.77.0-to-app-teams-tab-works-by-itself.md`;
+guide: snora's *migration 0.76 → 0.77*. It goes before step 4, because step 4
+adds snora text inputs, which are new Tab stops.
+
+- **We wired Tab ourselves, and must stop in this same commit**, or one press
+  moves focus twice: the Tab arms of `page_key_message`
+  (`app/subscription.rs`, under a dialog and on the page),
+  `Message::Traverse`, and its handler's call of `snora::keyboard::traverse`
+  (`app/update.rs`). `traverse` is deprecated and goes in 0.80. Under a dialog,
+  the key table then answers nothing at all. Keep its function and T6 as they
+  are, with Tab removed from the allowed keys. F6 for the panes is ours and
+  stays.
+- **We draw no layer of our own over `render`** (RFC 110 removed the last
+  `stack!`), so `answer_tab` is not needed. Say so if you find one.
+- **The proof is the existing keyboard matrix.** Every Tab test must stay green
+  with our wiring gone. Add **one** test: a single Tab press moves focus
+  exactly one stop.
+- **A toast no longer covers the focused control, and long toasts are no longer
+  cut.** Nothing to do; D's design stands.
+- Only snora's crates move; say which.
+
+### Step 8 — focus after removals and closes (added 2026-12-27, review 111)
+
+**After a level-3 session, not from the headless harness.** For each case in
+review request 111's table (`EditRule`, `RemoveLineRule`,
+`SettingsIgnoreDirRemove`, `DeleteProfile`, the dialog closes, and
+`SelectOpenChanged`), press it in a real window. **Fix only the cases where
+focus really goes to nothing**, with the target that table proposes, which I
+accept. For the dialog closes, focus returns to the opener (RFC 110 §0.5);
+check whether T8 covers the press path the matrix uses. Each fix gets a
+level-2 test that holds it.
+
 ## Tests: what they check, and where
 
 The design is the source of the tests, not the code. Level 1 is logic, level 2
@@ -294,5 +335,7 @@ step does, run it under the guard.
 
 ## Commit locally and send for review. Do not push.
 
-Requests: after step 3 (done, 109); after step 5 (done, 110); after steps 6b
+Requests: after step 3 (done, 109); after step 5 (done, 110); steps 6b and 7
+(done, 111); after steps 6c and 4 together; after step 8, the last. Earlier
+plan, kept for the record: after steps 6b
 and 7, **together**; after step 4, the last.
