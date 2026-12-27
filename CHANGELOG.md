@@ -6,6 +6,21 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### Text fields are at least 44 pixels tall
+
+Every single-line text field (the search box, the folder and file boxes on the
+first screen, the ticket, approver, expiry and note boxes, the rule boxes in the
+inspector, and the folder names in Settings) is now 44 pixels tall, the same as
+a button, and draws its edge, its hint and its disabled look so that they can be
+told from the page. The checksum, regular expression, exact-content and line
+boxes no longer use a fixed-width font. The list of controls that were allowed
+to be smaller than 44 pixels is gone: a new control that is smaller fails the
+build. A text size given as a number in the source now also fails it. The three
+panes open at 3 : 4 : 3, so the file tree is no longer the widest: at 1280 × 720
+the tree is 382 pixels wide instead of 638, the middle pane 509 instead of 317,
+and the inspector 381 instead of 317, and a long file name in the tree wraps
+onto fewer lines. (RFC 115)
+
 ### Built against snora 0.77
 
 The Tab key is now answered by the toolkit itself, so the application no longer

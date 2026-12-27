@@ -80,33 +80,13 @@ fn each_cell(mut f: impl FnMut(Scene, Lang, (&'static str, Theme), (&'static str
 
 // ── B5.1 — the hit area, measured ─────────────────────────────────────────
 
-/// Why a Tab stop below 44 × 44 is allowed today. Each is *named*, each is
-/// recorded elsewhere, and `every_tab_stop_is_big_enough` fails if one stops
-/// occurring, so the entry is deleted when the defect is fixed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Allowed {
-    /// A `text_input`. Its height is padding plus a line of text, and
-    /// `target_size_check`'s `KNOWN_DEBT` already records every one of them
-    /// with its estimate (RFC 115 §S2b, RFC 116). It is a text field, not a
-    /// pointer target a press lands on.
-    TextField,
-}
-
-fn allowed(c: &Control) -> Option<Allowed> {
-    if c.bounds.width >= MIN - TOL && c.bounds.height >= MIN - TOL {
-        return None;
-    }
-    if c.text_field {
-        return Some(Allowed::TextField);
-    }
-    None
-}
-
+/// **The plain rule, with no exception** (RFC 115 §S2b step 4): every Tab stop
+/// is at least 44 × 44 in every cell. A text field is a Tab stop, so it is held
+/// to the same size as a button.
 #[test]
 fn every_tab_stop_is_big_enough() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut stops = 0usize;
-    let mut seen = std::collections::BTreeMap::<Allowed, usize>::new();
     let mut failures = Vec::new();
     each_cell(|scene, lang, (tn, theme), (wn, window)| {
         let mut s = Session::new(scene.build(lang, theme), window);
@@ -115,30 +95,24 @@ fn every_tab_stop_is_big_enough() {
             if c.bounds.width >= MIN - TOL && c.bounds.height >= MIN - TOL {
                 continue;
             }
-            match allowed(&c) {
-                Some(a) => *seen.entry(a).or_default() += 1,
-                None => failures.push(format!(
-                    "{}/{}/{tn}/{wn}: {:?} is {:.1} x {:.1}",
-                    scene.name(),
-                    lang.code(),
-                    c.label,
-                    c.bounds.width,
-                    c.bounds.height
-                )),
-            }
+            failures.push(format!(
+                "{}/{}/{tn}/{wn}: {:?} is {:.1} x {:.1}{}",
+                scene.name(),
+                lang.code(),
+                c.label,
+                c.bounds.width,
+                c.bounds.height,
+                if c.text_field { " (a text field)" } else { "" }
+            ));
         }
     });
     rust_i18n::set_locale("en");
-    eprintln!("{stops} Tab stops measured; allowed below 44 x 44: {seen:?}");
+    eprintln!("{stops} Tab stops measured");
     assert!(
         failures.is_empty(),
-        "{} Tab stop(s) are below 44 x 44 and are not a named exception:\n  {}",
+        "{} Tab stop(s) are below 44 x 44:\n  {}",
         failures.len(),
         failures.join("\n  ")
-    );
-    assert!(
-        seen.contains_key(&Allowed::TextField),
-        "TextField no longer occurs: delete it from `Allowed` (the ratchet only shrinks)"
     );
 }
 
@@ -173,6 +147,7 @@ fn tab_visits_every_control_once_in_reading_order() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
     let mut failures = Vec::new();
     let mut off_screen = std::collections::BTreeMap::<&'static str, usize>::new();
+    let mut examples = Vec::new();
     each_cell(|scene, lang, (tn, theme), (wn, window)| {
         let cell = format!("{}/{}/{tn}/{wn}", scene.name(), lang.code());
         let mut s = Session::new(scene.build(lang, theme), window);
@@ -238,9 +213,15 @@ fn tab_visits_every_control_once_in_reading_order() {
         }
 
         // Focus on a control the reader cannot see: counted per cell, below.
-        let hidden = visited.iter().filter(|c| !fully_visible(c)).count();
+        let hidden: Vec<&Control> = visited.iter().filter(|c| !fully_visible(c)).collect();
+        for c in &hidden {
+            examples.push(format!(
+                "{cell}: {:?} at {:?}, visible {:?}",
+                c.label, c.bounds, c.visible
+            ));
+        }
         let worst = off_screen.entry(scene.name()).or_default();
-        *worst = (*worst).max(hidden);
+        *worst = (*worst).max(hidden.len());
     });
     rust_i18n::set_locale("en");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -249,14 +230,11 @@ fn tab_visits_every_control_once_in_reading_order() {
     assert!(
         got.is_empty(),
         "Tab stops sit outside their scrollable's viewport, worst cell per scene: {got:?}. \
-         A control the reader cannot see must not hold focus; there is no list of exceptions"
+         A control the reader cannot see must not hold focus; there is no list of exceptions:\n  {}",
+        examples.join("\n  ")
     );
 }
 
-/// RFC 106 Unit C, C3 (it was Unit B's "recorded, not fixed"): Tab onto a file
-/// -tree row below the fold scrolls the row into view. Before snora 0.69 it
-/// left the focus on a row nobody could see. The test is not vacuous: it
-/// first checks that rows *are* below the fold before any Tab.
 /// RFC 115 §S2b step 6c: **one press moves focus one stop.** snora 0.77's
 /// `render` answers Tab, and so did we until that step; had both stayed, the
 /// first press would land on the second stop. Checked on a page and on a dialog
@@ -303,6 +281,10 @@ fn one_tab_press_moves_focus_exactly_one_stop() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// RFC 106 Unit C, C3 (it was Unit B's "recorded, not fixed"): Tab onto a file
+/// -tree row below the fold scrolls the row into view. Before snora 0.69 it
+/// left the focus on a row nobody could see. The test is not vacuous: it
+/// first checks that rows *are* below the fold before any Tab.
 #[test]
 fn tab_onto_a_file_tree_row_below_the_fold_scrolls_it_into_view() {
     let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());

@@ -47,24 +47,22 @@
 //! A control's id is `file::enclosing_fn#n`, where `n` counts the interactive
 //! widgets in that function from the top. **Inserting a control means
 //! re-checking every later entry in that function:** each of their ids shifts
-//! by one, and with it the width metadata and the `KNOWN_DEBT` record attached
-//! to the old id. `registry_matches_source` catches most shifts because each
+//! by one, and with it the width metadata attached to the old id. `registry_matches_source` catches most shifts because each
 //! entry also records the widget `Kind` the scan must find under its id; a
 //! shift between two controls of the same kind it cannot see, so re-read the
 //! entries, do not just append one.
 //!
-//! # Known debt — a ratchet, not an exemption
+//! # No known debt
 //!
-//! [`KNOWN_DEBT`] lists the controls that were below 44 px when this check
-//! landed, each with its worst measured height. It exists so the rule is
-//! enforced *now* for every new control while the old ones are fixed by RFC
-//! 116, the rescoped RFC 106 and RFC 115 §S2b. It **may only shrink**: a listed
-//! control that gets worse, or that reaches 44 px and is not removed, fails.
+//! There is no list of controls excused from the rule. It was a ratchet that
+//! held twelve text fields under 44 px until RFC 115 §S2b step 4 moved them to
+//! snora's text input, whose height comes from `Tokens::targets.min`; the list
+//! and its ratchet are deleted, and a new control below 44 px fails on the day
+//! it is written.
 //!
 //! # Exemptions
 //!
-//! Each carries its reason. "It currently fails" is never one — that is what
-//! known debt is for, and debt is recorded, measured and scheduled.
+//! Each carries its reason. "It currently fails" is never one.
 
 mod scan;
 
@@ -444,40 +442,6 @@ const REGISTRY: &[Entry] = &[
     ),
 ];
 
-/// **Known debt, not exemption.** Controls that were below 44 px when this
-/// check landed (RFC 115 §S2), each with its **worst computed height across
-/// the four presets**, in pixels. A listed control is excused on both axes (all
-/// eight width shortfalls are also height shortfalls).
-///
-/// The list is a ratchet and **may only shrink**. `every_control_reaches_44px`
-/// fails when
-///
-/// * a control that is not listed and not exempt is below 44 px — new controls
-///   must meet the rule from the day they are written;
-/// * a listed control is now *lower* than recorded — it got worse;
-/// * a listed control now reaches 44 px on both axes — a stale entry, delete
-///   it, so the list cannot outlive the fix;
-/// * a listed id is not in [`REGISTRY`].
-///
-/// An exemption says "this is not a target"; debt says "this is a target and
-/// it is too small". Remediation is scheduled: RFC 116 (snora 0.57
-/// `Tokens::targets.min`), the rescoped RFC 106, and RFC 115 §S2b. Do not add
-/// to this list to make a test pass; fix the control.
-const KNOWN_DEBT: &[(&str, f32)] = &[
-    ("views/inspector.rs::build_strategy_form#1", 36.8),
-    ("views/inspector.rs::build_strategy_form#10", 36.8),
-    ("views/inspector.rs::build_strategy_form#3", 36.8),
-    ("views/inspector.rs::build_strategy_form#8", 36.8),
-    ("views/inspector.rs::view#10", 36.8),
-    ("views/inspector.rs::view#3", 34.9),
-    ("views/inspector.rs::view#5", 36.8),
-    ("views/inspector.rs::view#6", 36.8),
-    ("views/inspector.rs::view#7", 36.8),
-    ("views/main_view.rs::build_search_bar#1", 26.9),
-    ("views/opening.rs::file_picker_row#1", 34.9),
-    ("views/settings_dialog.rs::dialog#2", 26.9),
-];
-
 /// Controls that are interactive and ours to the user, but built by a
 /// dependency, so the scan cannot see them and we cannot change them. Each is
 /// `(name, width, height, reason)`.
@@ -622,7 +586,7 @@ fn registry_matches_source() {
             Some(x) if x.kind != s.kind => problems.push(format!(
                 "{} is a {:?} in source (line {}) but registered as a {:?}; ids are ordinal \
                  within a function, so a control was probably inserted or removed above it \
-                 — re-check every later entry in that function, including its KNOWN_DEBT record",
+                 — re-check every later entry in that function",
                 s.id, s.kind, s.line, x.kind
             )),
             Some(_) => {}
@@ -671,65 +635,32 @@ impl Worst {
     }
 }
 
-/// Apply the known-debt ratchet to measured sizes. Returns
-/// `(problems, new_failures)`; both empty means the check passes.
-fn ratchet(
-    worst: &BTreeMap<String, Worst>,
-    known_debt: &[(&str, f32)],
-    registered: &[&str],
-) -> (Vec<String>, Vec<String>) {
-    let debt: BTreeMap<&str, f32> = known_debt.iter().copied().collect();
-    let mut problems = Vec::new();
-
-    for (id, _) in known_debt {
-        if !registered.contains(id) {
-            problems.push(format!("KNOWN_DEBT lists {id}, which is not in REGISTRY"));
-        }
-    }
-    if debt.len() != known_debt.len() {
-        problems.push("KNOWN_DEBT lists a control twice".to_string());
-    }
-
-    let describe = |id: &str, w: &Worst| {
-        let w_txt = w.width.map_or("fill".to_string(), |w| format!("{w:.1}"));
-        let flag_h = if w.short() { "HEIGHT" } else { "      " };
-        let flag_w = if w.narrow() { "WIDTH(est)" } else { "" };
-        format!(
-            "  {id} (line {}, {:?}): {:.1} high x {w_txt} wide  {flag_h} {flag_w}",
-            w.line, w.kind, w.height
-        )
-    };
-
-    let mut new_failures = Vec::new();
-    for (id, w) in worst {
-        match debt.get(id.as_str()) {
-            None if w.short() || w.narrow() => new_failures.push(describe(id, w)),
-            None => {}
-            Some(&recorded) => {
-                // Recorded heights are rounded to 0.1 px.
-                if w.height < recorded - 0.06 {
-                    problems.push(format!(
-                        "{id} got worse: {:.1} px high, recorded as {recorded:.1} in KNOWN_DEBT",
-                        w.height
-                    ));
-                } else if !w.short() && !w.narrow() {
-                    problems.push(format!(
-                        "{id} now reaches {TARGET_PX} px on both axes: delete it from KNOWN_DEBT \
-                         (the list may only shrink)"
-                    ));
-                }
-            }
-        }
-    }
-    (problems, new_failures)
+/// The controls below 44 px on at least one axis, one line each, with the size
+/// computed. **The plain rule: there is no list of controls excused from it.**
+fn shortfalls(worst: &BTreeMap<String, Worst>) -> Vec<String> {
+    worst
+        .iter()
+        .filter(|(_, w)| w.short() || w.narrow())
+        .map(|(id, w)| {
+            let w_txt = w.width.map_or("fill".to_string(), |w| format!("{w:.1}"));
+            let flag_h = if w.short() { "HEIGHT" } else { "      " };
+            let flag_w = if w.narrow() { "WIDTH(est)" } else { "" };
+            format!(
+                "  {id} (line {}, {:?}): {:.1} high x {w_txt} wide  {flag_h} {flag_w}",
+                w.line, w.kind, w.height
+            )
+        })
+        .collect()
 }
 
-/// Every interactive control reaches 44 px on both axes in every preset —
-/// except the controls recorded in [`KNOWN_DEBT`], which may only improve.
+/// Every interactive control reaches 44 px on both axes in every preset.
+/// **No control is excused**: not by a list, not by age.
 ///
 /// A failure lists each control that does not, with its computed size. Do not
-/// lower `TARGET_PX`, add an exemption, or add to `KNOWN_DEBT` to make this
-/// pass: fix the control, or record a reasoned exemption in the registry.
+/// lower `TARGET_PX` or add an exemption to make this pass: fix the control
+/// (give it a token-sized padding, or build it with the snora control that
+/// floors at `Tokens::targets.min`), or record a reasoned exemption in the
+/// registry for a thing that is not a target.
 #[test]
 fn every_control_reaches_44px() {
     let sites = scan::scan_tree(&src_dir());
@@ -763,30 +694,21 @@ fn every_control_reaches_44px() {
         errors.join("\n")
     );
 
-    let registered: Vec<&str> = REGISTRY.iter().map(|x| x.id).collect();
-    let (problems, new_failures) = ratchet(&worst, KNOWN_DEBT, &registered);
-
-    let mut report = problems.join("\n");
-    if !new_failures.is_empty() {
-        report.push_str(&format!(
-            "\n{} control(s) are below {TARGET_PX} px on at least one axis and are not in \
-             KNOWN_DEBT (height is exact; width is a floor estimate):\n{}\n",
-            new_failures.len(),
-            new_failures.join("\n"),
-        ));
-    }
+    let short = shortfalls(&worst);
     assert!(
-        report.trim().is_empty(),
-        "{report}\n\
-         known debt: {} control(s); exempt, by reason: {} dependency control(s), {} registry exemption(s)",
-        KNOWN_DEBT.len(),
+        short.is_empty(),
+        "{} control(s) are below {TARGET_PX} px on at least one axis (height is exact; width is \
+         a floor estimate):\n{}\n\
+         exempt, by reason: {} dependency control(s), {} registry exemption(s)",
+        short.len(),
+        short.join("\n"),
         EXTERNAL_EXEMPTIONS.len(),
         REGISTRY.iter().filter(|x| x.exempt.is_some()).count(),
     );
 }
 
 #[cfg(test)]
-mod ratchet_tests {
+mod rule_tests {
     use super::*;
 
     fn w(height: f32, width: Option<f32>) -> Worst {
@@ -798,66 +720,32 @@ mod ratchet_tests {
         }
     }
 
-    fn run(
-        measured: &[(&str, f32, Option<f32>)],
-        debt: &[(&str, f32)],
-    ) -> (Vec<String>, Vec<String>) {
+    fn run(measured: &[(&str, f32, Option<f32>)]) -> Vec<String> {
         let worst = measured
             .iter()
             .map(|(id, h, wd)| (id.to_string(), w(*h, *wd)))
             .collect();
-        let registered: Vec<&str> = measured.iter().map(|m| m.0).collect();
-        ratchet(&worst, debt, &registered)
+        shortfalls(&worst)
     }
 
     #[test]
-    fn a_new_small_control_fails() {
-        let (problems, fresh) = run(&[("a", 30.0, None)], &[]);
-        assert!(problems.is_empty());
-        assert_eq!(fresh.len(), 1, "an unlisted 30 px control must be reported");
+    fn a_small_control_fails() {
+        assert_eq!(run(&[("a", 30.0, None)]).len(), 1);
     }
 
     #[test]
-    fn a_new_narrow_control_fails() {
-        let (_, fresh) = run(&[("a", 48.0, Some(20.0))], &[]);
-        assert_eq!(fresh.len(), 1);
+    fn a_narrow_control_fails() {
+        assert_eq!(run(&[("a", 48.0, Some(20.0))]).len(), 1);
     }
 
     #[test]
-    fn a_listed_control_that_got_worse_fails() {
-        let (problems, fresh) = run(&[("a", 24.0, None)], &[("a", 30.0)]);
-        assert!(fresh.is_empty());
-        assert!(problems.iter().any(|p| p.contains("got worse")));
+    fn a_control_at_44_passes_and_one_just_under_fails() {
+        assert!(run(&[("a", 44.0, Some(44.0))]).is_empty());
+        assert_eq!(run(&[("a", 43.9, None)]).len(), 1);
     }
 
     #[test]
-    fn a_listed_control_that_improved_but_is_still_short_passes() {
-        let (problems, fresh) = run(&[("a", 40.0, None)], &[("a", 30.0)]);
-        assert!(problems.is_empty() && fresh.is_empty());
-    }
-
-    #[test]
-    fn a_listed_control_at_its_recorded_height_passes_despite_rounding() {
-        // Recorded to 0.1; the true value may differ by up to 0.05.
-        let (problems, _) = run(&[("a", 24.76, None)], &[("a", 24.8)]);
-        assert!(problems.is_empty());
-    }
-
-    #[test]
-    fn a_stale_entry_fails() {
-        let (problems, _) = run(&[("a", 44.0, Some(60.0))], &[("a", 30.0)]);
-        assert!(problems.iter().any(|p| p.contains("delete it")));
-    }
-
-    #[test]
-    fn a_listed_id_missing_from_the_registry_fails() {
-        let (problems, _) = run(&[], &[("gone", 30.0)]);
-        assert!(problems.iter().any(|p| p.contains("not in REGISTRY")));
-    }
-
-    #[test]
-    fn a_met_control_not_on_the_list_passes() {
-        let (problems, fresh) = run(&[("a", 48.8, Some(70.0))], &[]);
-        assert!(problems.is_empty() && fresh.is_empty());
+    fn a_met_control_passes() {
+        assert!(run(&[("a", 48.8, Some(70.0))]).is_empty());
     }
 }

@@ -9,7 +9,7 @@
 use iced::{
     Alignment::Center,
     Color, Element, Length, Padding,
-    widget::{column, container, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text},
 };
 use rust_i18n::t;
 
@@ -400,11 +400,10 @@ where
         .size(tokens.typography.label.size)
         .line_height(tokens.typography.label.line_height)
         .color(label_color);
-    let input = text_input(&placeholder, current)
+    let input = snora::design::text_input(tokens, current, crate::i18n::layout_direction())
+        .hint(placeholder)
         .on_input(on_text_change)
-        .padding(Padding::from([tokens.spacing.sm, tokens.spacing.md]))
-        .size(tokens.typography.body_small.size)
-        .line_height(tokens.typography.body_small.line_height);
+        .width(Length::Fill);
     let pick_btn = snora::design::control(
         tokens,
         text(t!("opening.pick_file").to_string())

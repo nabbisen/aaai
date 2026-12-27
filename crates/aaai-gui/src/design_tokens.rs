@@ -98,6 +98,102 @@ mod tests {
         }
     }
 
+    // ── RFC 099 gate V1, run on every build (RFC 115 §S2b, B) ─────────────
+
+    /// The lines of `text` that give a text size as a number: `.size(14)`,
+    /// `.text_size(11.0)`, `.size(Pixels(13.0))`. A size comes from a typography
+    /// role (`tokens.typography.<role>.size`), so §S3's text scale reaches it.
+    /// Comments are not code. The pattern is built from parts so that this
+    /// function does not match itself.
+    fn size_literals(text: &str) -> Vec<(usize, String)> {
+        let calls = [[".si", "ze("].concat(), [".text_si", "ze("].concat()];
+        let mut found = Vec::new();
+        for (n, line) in text.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or("");
+            for call in &calls {
+                let mut rest = code;
+                while let Some(at) = rest.find(call.as_str()) {
+                    let after = rest[at + call.len()..].trim_start();
+                    let literal = after.starts_with(|c: char| c.is_ascii_digit())
+                        || after.starts_with("Pixels(")
+                        || after.starts_with("iced::Pixels(")
+                        || after.starts_with("Pixels::from(");
+                    if literal {
+                        found.push((n + 1, line.trim().to_string()));
+                        break;
+                    }
+                    rest = &rest[at + call.len()..];
+                }
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn the_gate_sees_a_size_given_as_a_number_and_not_one_from_a_role() {
+        for bad in [
+            "text(x).size(14)",
+            "text(x).size(14.0)",
+            "text(x).size( 13.5 )",
+            "pick_list(a, b, f).text_size(11)",
+            "text(x).size(Pixels(13.0))",
+            "text(x).size(iced::Pixels(13.0))",
+            "a.size(tokens.typography.label.size).size(12)",
+        ] {
+            assert_eq!(size_literals(bad).len(), 1, "{bad}");
+        }
+        for ok in [
+            "text(x).size(tokens.typography.label.size)",
+            "text(x).size(app.design_tokens.typography.body.size)",
+            "// text(x).size(14)",
+            "let w = row.size_hint();",
+        ] {
+            assert!(size_literals(ok).is_empty(), "{ok}");
+        }
+    }
+
+    /// No view gives a text size as a number. Run on the source, so the next
+    /// literal fails `cargo test` (and so CI), not a review.
+    #[test]
+    fn no_view_sets_a_text_size_by_number() {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(dir).expect("read src") {
+                let p = e.expect("entry").path();
+                let name = p.file_name().unwrap().to_string_lossy().to_string();
+                if p.is_dir() {
+                    if name != "tests" {
+                        walk(&p, out);
+                    }
+                } else if name.ends_with(".rs") && name != "tests.rs" {
+                    out.push(p);
+                }
+            }
+        }
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        walk(&src, &mut files);
+        let mut offenders = Vec::new();
+        for f in files {
+            let rel = f
+                .strip_prefix(&src)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            if rel == "design_tokens.rs" {
+                continue; // this file: it holds the rule
+            }
+            let text = std::fs::read_to_string(&f).expect("read");
+            for (n, line) in size_literals(&text) {
+                offenders.push(format!("{rel}:{n}: {line}"));
+            }
+        }
+        assert!(
+            offenders.is_empty(),
+            "a text size is a typography role, not a number:\n  {}",
+            offenders.join("\n  ")
+        );
+    }
+
     #[test]
     fn a_concrete_choice_ignores_the_os() {
         for os in MODES {

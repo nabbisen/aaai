@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{column, container, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text},
 };
 use rust_i18n::t;
 
@@ -153,14 +153,13 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
     .padding(iced::Padding::from([app.design_tokens.spacing.xs, 0.0]));
 
     let pattern_section: Option<iced::Element<'_, Message>> = if ins.use_pattern {
-        let pattern_input = text_input(&t!("inspector.pattern_placeholder"), &ins.pattern_path)
-            .on_input(Message::PatternChanged)
-            .padding(Padding::from([
-                app.design_tokens.spacing.sm,
-                app.design_tokens.spacing.sm,
-            ]))
-            .size(app.design_tokens.typography.body_small.size)
-            .line_height(app.design_tokens.typography.body_small.line_height);
+        let pattern_input = snora::design::text_input(
+            &app.design_tokens,
+            &ins.pattern_path,
+            crate::i18n::layout_direction(),
+        )
+        .hint(t!("inspector.pattern_placeholder").to_string())
+        .on_input(Message::PatternChanged);
 
         let pat_status: iced::Element<'_, Message> = match &ins.validation.pattern_error {
             Some(err) => text(format!("✗ {}", err))
@@ -250,25 +249,37 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
 
     // ── Section: Phase 3 traceability ────────────────────────────────
     let ticket_label = semibold_text(t!("inspector.ticket_label").to_string(), &app.design_tokens);
-    let ticket_input = text_input(&t!("inspector.ticket_placeholder"), &ins.ticket)
-        .on_input(Message::TicketChanged)
-        .padding(app.design_tokens.spacing.sm);
+    let ticket_input = snora::design::text_input(
+        &app.design_tokens,
+        &ins.ticket,
+        crate::i18n::layout_direction(),
+    )
+    .hint(t!("inspector.ticket_placeholder").to_string())
+    .on_input(Message::TicketChanged);
 
     let approved_by_label = semibold_text(
         t!("inspector.approved_by_label").to_string(),
         &app.design_tokens,
     );
-    let approved_by_input = text_input(&t!("inspector.approved_by_placeholder"), &ins.approved_by)
-        .on_input(Message::ApprovedByChanged)
-        .padding(app.design_tokens.spacing.sm);
+    let approved_by_input = snora::design::text_input(
+        &app.design_tokens,
+        &ins.approved_by,
+        crate::i18n::layout_direction(),
+    )
+    .hint(t!("inspector.approved_by_placeholder").to_string())
+    .on_input(Message::ApprovedByChanged);
 
     let expires_label = semibold_text(
         t!("inspector.expires_at_label").to_string(),
         &app.design_tokens,
     );
-    let expires_input = text_input(&t!("inspector.expires_at_placeholder"), &ins.expires_at_str)
-        .on_input(Message::ExpiresAtChanged)
-        .padding(app.design_tokens.spacing.sm);
+    let expires_input = snora::design::text_input(
+        &app.design_tokens,
+        &ins.expires_at_str,
+        crate::i18n::layout_direction(),
+    )
+    .hint(t!("inspector.expires_at_placeholder").to_string())
+    .on_input(Message::ExpiresAtChanged);
 
     // ── Section: strategy ────────────────────────────────────────────
     let strategy_label = semibold_text(
@@ -349,9 +360,13 @@ pub fn view<'a>(app: &'a App, far: &'a FileAuditResult) -> Element<'a, Message> 
     let note_label = text(t!("inspector.note_label").to_string())
         .size(app.design_tokens.typography.label.size)
         .line_height(app.design_tokens.typography.label.line_height);
-    let note_input = text_input(&t!("inspector.note_placeholder"), &ins.note)
-        .on_input(Message::NoteChanged)
-        .padding(app.design_tokens.spacing.sm);
+    let note_input = snora::design::text_input(
+        &app.design_tokens,
+        &ins.note,
+        crate::i18n::layout_direction(),
+    )
+    .hint(t!("inspector.note_placeholder").to_string())
+    .on_input(Message::NoteChanged);
 
     // ── Section: AuditWarnings ───────────────────────────────────────
     let warning_section: Option<Element<'a, Message>> = if !far.warnings.is_empty() {
@@ -659,10 +674,9 @@ fn build_strategy_form<'a>(
                 text(t!("inspector.checksum_label").to_string())
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height),
-                text_input(&t!("inspector.checksum_placeholder"), expected_sha256)
-                    .on_input(Message::ChecksumChanged)
-                    .padding(tokens.spacing.sm)
-                    .font(iced::Font::MONOSPACE),
+                snora::design::text_input(tokens, expected_sha256, crate::i18n::layout_direction())
+                    .hint(t!("inspector.checksum_placeholder").to_string())
+                    .on_input(Message::ChecksumChanged),
                 // RFC 080 — show how to obtain the hash value so the user
                 // doesn't have to look it up. Greyed, small — expert users
                 // will already know; newcomers get the command they need.
@@ -717,11 +731,13 @@ fn build_strategy_form<'a>(
                     .on_open_change(|open| {
                         Message::SelectOpenChanged(SelectId::InspectorLineAction, open)
                     });
-                    let line_input =
-                        text_input(&t!("inspector.linematch_line_placeholder"), &rule.line)
-                            .on_input(move |s| Message::LineRuleLineChanged(i, s))
-                            .padding(tokens.spacing.sm)
-                            .font(iced::Font::MONOSPACE);
+                    let line_input = snora::design::text_input(
+                        tokens,
+                        &rule.line,
+                        crate::i18n::layout_direction(),
+                    )
+                    .hint(t!("inspector.linematch_line_placeholder").to_string())
+                    .on_input(move |s| Message::LineRuleLineChanged(i, s));
                     let del = snora::design::control(
                         tokens,
                         text("✕")
@@ -855,10 +871,9 @@ fn build_strategy_form<'a>(
                 text(t!("inspector.regex_pattern_label").to_string())
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height),
-                text_input(&t!("inspector.regex_pattern_placeholder"), pattern)
-                    .on_input(Message::RegexPatternChanged)
-                    .padding(tokens.spacing.sm)
-                    .font(iced::Font::MONOSPACE),
+                snora::design::text_input(tokens, pattern, crate::i18n::layout_direction())
+                    .hint(t!("inspector.regex_pattern_placeholder").to_string())
+                    .on_input(Message::RegexPatternChanged),
                 text(t!("inspector.regex_target_label").to_string())
                     .size(tokens.typography.label.size)
                     .line_height(tokens.typography.label.line_height),
@@ -883,10 +898,9 @@ fn build_strategy_form<'a>(
             text(t!("inspector.exact_label").to_string())
                 .size(tokens.typography.label.size)
                 .line_height(tokens.typography.label.line_height),
-            text_input(&t!("inspector.exact_content_placeholder"), expected_content)
-                .on_input(Message::ExactContentChanged)
-                .padding(tokens.spacing.sm)
-                .font(iced::Font::MONOSPACE),
+            snora::design::text_input(tokens, expected_content, crate::i18n::layout_direction())
+                .hint(t!("inspector.exact_content_placeholder").to_string())
+                .on_input(Message::ExactContentChanged),
         ]
         .spacing(tokens.spacing.xs)
         .into(),

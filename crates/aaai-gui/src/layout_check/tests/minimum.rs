@@ -113,6 +113,74 @@ fn dump_pane_minimums() {
 }
 
 /// `W` and `H` ranges are `from..to` (step 4); the other is held at `ample`.
+/// What opening in the shares gives each pane, against the
+/// 50 / 25 / 25 the grid opened at. Run with `--ignored --nocapture`.
+#[test]
+#[ignore = "a developer's measurement, not a check"]
+fn dump_opening_widths() {
+    use crate::app::panes::opening_widths;
+    for total in [MIN_WINDOW_W, 1280.0, 1440.0, 1920.0] {
+        let available = total - 2.0 * PANE_SPACING;
+        let tree = (total * 0.5 - PANE_SPACING / 2.0).round();
+        let rest = total - tree - PANE_SPACING;
+        let diff = (rest * 0.5 - PANE_SPACING / 2.0).round();
+        let old = [tree, diff, rest - diff - PANE_SPACING];
+        let new = opening_widths(total);
+        eprintln!(
+            "{total:>6} px (room {available}): was {old:?}, now {new:?}, change {:?}",
+            [new[0] - old[0], new[1] - old[1], new[2] - old[2]]
+        );
+    }
+}
+
+/// How tall the tree's longest row is, and whether Tab onto it leaves it whole
+/// on screen, as the tree's width varies at the minimum window. Run with
+/// `--ignored --nocapture`.
+#[test]
+#[ignore = "a developer's measurement, not a check"]
+fn dump_tree_row_at_minimum() {
+    use super::session::Session;
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    ensure_tiny_skia();
+    fonts::install_bundled_only();
+    let avail = MIN_WINDOW_W - 2.0 * PANE_SPACING;
+    for scene in [
+        Scene::MainLegendOpen,
+        Scene::MainTwoErrors,
+        Scene::MainPendingSelected,
+    ] {
+        for tree in [164.0f32, 213.0, 240.0, 250.0, 260.0, 300.0, 364.0] {
+            let mut app = scene.build(Lang::En, THEMES[0].1);
+            app.window_resized(MIN_WINDOW);
+            panes::set_widths(
+                &mut app.panes,
+                MIN_WINDOW_W,
+                [tree, DIFF_MIN_W, avail - tree - DIFF_MIN_W],
+            );
+            let mut s = Session::new(app, MIN_WINDOW);
+            let n = s.controls().len();
+            let mut worst = (0usize, 0.0f32, 0.0f32);
+            let mut hidden = 0;
+            for i in 0..n {
+                s.press_tab(false);
+                let Some(c) = s.focused() else { break };
+                let seen = c.visible.map_or(0.0, |v| v.height);
+                if (seen - c.bounds.height).abs() > 0.5 {
+                    hidden += 1;
+                    if c.bounds.height > worst.1 {
+                        worst = (i, c.bounds.height, seen);
+                    }
+                }
+            }
+            eprintln!(
+                "{} tree {tree}: {hidden} stop(s) not whole; tallest {worst:?}",
+                scene.name()
+            );
+        }
+    }
+    rust_i18n::set_locale("en");
+}
+
 #[test]
 #[ignore = "a developer's measurement, not a check"]
 fn dump_window_sweep() {
@@ -309,6 +377,49 @@ fn a_divider_cannot_squeeze_a_pane_below_its_minimum() {
                 );
             }
         }
+    }
+    rust_i18n::set_locale("en");
+}
+
+/// Level 1 (RFC 115 §S2b step 4, review 111): the Main screen **opens** in the
+/// shares `OPENING_SHARES` names, never under a pane's minimum, with the tree
+/// (which needs least) no longer the widest. The shares are held to the minimums
+/// at the smallest window, where they are tightest.
+#[test]
+fn the_panes_open_in_the_shares_and_never_under_a_minimum() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let share: f32 = panes::OPENING_SHARES.iter().sum();
+    for total in [MIN_WINDOW_W, 1000.0, 1280.0, 1920.0, 2560.0] {
+        let w = panes::opening_widths(total);
+        let available = total - 2.0 * PANE_SPACING;
+        assert_eq!(w.iter().sum::<f32>(), available, "{total} px: {w:?}");
+        for ((got, min), s) in w.iter().zip(panes::MIN_WIDTHS).zip(panes::OPENING_SHARES) {
+            assert!(
+                *got >= min,
+                "{total} px: opens at {w:?}, under the minimums {:?}: the shares are too thin \
+                 for this window",
+                panes::MIN_WIDTHS
+            );
+            assert!(
+                (*got - available * s / share).abs() <= 1.5,
+                "{total} px: {got} is not {s}/{share} of {available}"
+            );
+        }
+        assert!(
+            w[0] < w[1],
+            "{total} px: the tree must not open wider than the middle pane: {w:?}"
+        );
+    }
+    // A grid with no room beyond the minimums gets the minimums.
+    assert_eq!(panes::opening_widths(668.0 + 8.0), panes::MIN_WIDTHS);
+    assert_eq!(panes::opening_widths(300.0), panes::MIN_WIDTHS);
+
+    // And a Main screen, freshly loaded, is laid out that way.
+    let app = Scene::MainDashboard.build(Lang::En, THEMES[0].1);
+    let got = panes::widths(&app.panes, app.window_size.width).unwrap();
+    let want = panes::opening_widths(app.window_size.width);
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() <= 1.0, "opened at {got:?}, want {want:?}");
     }
     rust_i18n::set_locale("en");
 }

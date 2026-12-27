@@ -2,7 +2,7 @@
 
 use iced::{
     Color, Element, Length, Padding,
-    widget::{column, container, pane_grid, row, scrollable, space, text, text_input},
+    widget::{column, container, pane_grid, row, scrollable, space, text},
 };
 use rust_i18n::t;
 
@@ -391,15 +391,14 @@ fn build_search_bar<'a>(app: &'a App) -> Element<'a, Message> {
             text("🔍")
                 .size(app.design_tokens.typography.label.size)
                 .line_height(app.design_tokens.typography.label.line_height),
-            text_input(&search_placeholder, &app.search_query)
-                .on_input(Message::SearchQueryChanged)
-                .padding(Padding::from([
-                    app.design_tokens.spacing.xs,
-                    app.design_tokens.spacing.sm
-                ]))
-                .size(app.design_tokens.typography.body_small.size)
-                .line_height(app.design_tokens.typography.body_small.line_height)
-                .width(Length::Fill),
+            snora::design::text_input(
+                &app.design_tokens,
+                &app.search_query,
+                crate::i18n::layout_direction()
+            )
+            .hint(search_placeholder)
+            .on_input(Message::SearchQueryChanged)
+            .width(Length::Fill),
         ]
         .spacing(app.design_tokens.spacing.sm)
         .align_y(iced::Alignment::Center),
@@ -853,7 +852,7 @@ fn build_bottom_bar<'a>(app: &'a App) -> Element<'a, Message> {
     .padding(Padding::from([
         app.design_tokens.spacing.md,
         app.design_tokens.spacing.xl,
-    ])) // ABDD ≥44px
+    ]))
     .style(move |_theme, s| crate::style::btn_primary(&t_approve, s));
 
     let approve_btn: Element<'_, Message> = match disabled_reason {

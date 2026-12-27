@@ -107,14 +107,12 @@ A second test fails when a control is added to, or removed from, the views
 without being registered in that module (or is registered as the wrong kind of
 widget), so the set cannot drift silently.
 
-**Current state.** The rule is asserted for every control, but **50 existing
-controls are below it** (worst heights between 22.3 and 42.8 px, most of them
-the inspector, the opening screen and the dialogs' buttons). They are listed in
-the module as **known debt, not exemption**, each with its measured height. The
-list is a ratchet: it **may only shrink**. The test fails if a control that is
-not on it is below 44 px — so every new control must meet the rule — if a listed
-control gets worse, or if a listed control reaches 44 px and is not removed.
-Remediation is scheduled: the rescoped RFC 106 and RFC 115 §S2b.
+**Current state.** The rule is asserted for every control, with **no list of
+controls excused from it**: the last twelve (text fields under 44 px) moved to
+snora's text input in RFC 115 §S2b, and the list that held them is deleted. A
+new control below 44 px fails the test on the day it is written. A second test
+measures every keyboard stop in the real layout, in both languages, four
+themes, and from the smallest window to a large one, and holds it to 44 × 44.
 
 **snora's own controls** (the toast dismiss `×` among them) take their minimum
 target from the design token `Tokens::targets.min`. snora provides the token and
@@ -157,7 +155,7 @@ or open a follow-up RFC that drives the migration.
 | 3. Distance for destructive actions | 0 / 0 / 0 |
 | 4. State visibility | 0 / 0 / 0 |
 | 5. Reason-field plain language | 0 / 0 / 0 |
-| 6. Click-target size | asserted by `target_size_check`; 50 controls recorded as known debt (§6) |
+| 6. Click-target size | asserted by `target_size_check` and measured in the real layout; no known debt (§6) |
 | 7. Screen reader | n/a (declared limitation) |
 
 **Overall verdict for this release.** `<pass / pass with exceptions / fail>`

@@ -241,7 +241,7 @@ const CONSTRUCTORS: [(&str, Kind); 7] = [
     ("button", Kind::Button),
     // Only `snora::design::control(..)` and `snora::design::select(..)`; any
     // other `control(` or `select(` is not ours. Both floor their target at
-    // `Tokens::targets.min`.
+    // `Tokens::targets.min`, and so does `snora::design::text_input(..)`.
     ("control", Kind::Button),
     ("select", Kind::PickList),
     ("text_input", Kind::TextInput),
@@ -298,9 +298,14 @@ pub(super) fn scan_source(rel_path: &str, text: &str) -> Vec<Site> {
                     let prev: String = mk[i.saturating_sub(4)..i].iter().collect();
                     let is_method = i > 0 && mk[i - 1] == '.';
                     let is_item = prev.trim_end().ends_with("fn");
-                    let snora_widget = matches!(name, "control" | "select");
-                    let designed = snora_widget && prefix_is(&mk, i, "design::");
-                    if snora_widget && !designed {
+                    // `control` and `select` are ours only as `snora::design::..`:
+                    // any other `control(` or `select(` is not a widget. A bare
+                    // `text_input(` is iced's own and is still a site, but is
+                    // not floored; `design::text_input(` is snora's (0.74), whose
+                    // padding takes at least what `targets.min` needs.
+                    let designed_name = matches!(name, "control" | "select" | "text_input");
+                    let designed = designed_name && prefix_is(&mk, i, "design::");
+                    if matches!(name, "control" | "select") && !designed {
                         continue;
                     }
                     if j < n
@@ -636,6 +641,28 @@ mod tests {
         let m = measure(&b, &t, None).unwrap();
         assert!(m.height < t.targets.min, "an iced button has no floor");
         assert_eq!(m.floor, 0.0);
+    }
+
+    /// RFC 115 §S2b step 4 — `snora::design::text_input(tokens, ..)` is a
+    /// TextInput site floored at `Tokens::targets.min` (snora's padding takes at
+    /// least what that token needs, and `keyboard.rs` measures the real field);
+    /// iced's own `text_input(..)` is still a site and is not floored.
+    #[test]
+    fn a_design_text_input_is_floored_at_the_minimum_target_and_an_iced_one_is_not() {
+        let t = tokens();
+        let d = one(
+            "fn v(tokens: &T) { let i = snora::design::text_input(tokens, v, dir).on_input(M); }",
+        );
+        assert_eq!(d.kind, Kind::TextInput);
+        assert!(d.designed);
+        let m = measure(&d, &t, None).unwrap();
+        assert!((m.height - t.targets.min).abs() < 1e-4, "{}", m.height);
+        assert!(m.fill_width);
+
+        let i = one("fn v() { text_input(\"p\", v).on_input(M); }");
+        assert!(!i.designed);
+        let m = measure(&i, &t, None).unwrap();
+        assert!(m.height < t.targets.min, "an iced field has no floor");
     }
 
     /// A `control(` that is not `snora::design::control` is somebody else's

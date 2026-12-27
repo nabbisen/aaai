@@ -160,6 +160,41 @@ pub(crate) fn fit(panes: &mut State<PaneKind>, total: f32) {
     set_widths(panes, total, w);
 }
 
+/// How the room is shared when the Main screen **opens**: the tree, the middle
+/// pane and the inspector, as 3 : 4 : 3 (RFC 115 §S2b step 4, review 111). The
+/// grid used to open 50 / 25 / 25, so the file tree, which needs the least,
+/// got the most. The middle pane holds two columns side by side and opens
+/// widest; the tree and the inspector open equal.
+///
+/// **They are held to the minimums, not the other way round:**
+/// `the_panes_open_in_the_shares_and_never_under_a_minimum` fails if these shares
+/// give a pane less than its minimum at the smallest window, and
+/// `tab_visits_every_control_once_in_reading_order` (the matrix, at that window)
+/// fails if the tree opens too narrow for a long file name to be seen whole:
+/// shares in proportion to the *minimums* (tree 213 px at the smallest window)
+/// were tried first, and fail it.
+pub(crate) const OPENING_SHARES: [f32; 3] = [3.0, 4.0, 3.0];
+
+/// The panes' widths when the Main screen opens in a grid `total` wide: the room
+/// left after the gaps, shared by [`OPENING_SHARES`]. A grid with no room beyond
+/// the minimums gets the minimums.
+pub(crate) fn opening_widths(total: f32) -> [f32; 3] {
+    let available = total - 2.0 * PANE_SPACING;
+    if available <= MIN_WIDTHS.iter().sum::<f32>() {
+        return MIN_WIDTHS;
+    }
+    let share: f32 = OPENING_SHARES.iter().sum();
+    let tree = (available * OPENING_SHARES[0] / share).round();
+    let diff = (available * OPENING_SHARES[1] / share).round();
+    [tree, diff, available - tree - diff]
+}
+
+/// Lay a fresh grid out at its opening widths, in a grid `total` wide.
+pub(crate) fn open(panes: &mut State<PaneKind>, total: f32) {
+    set_widths(panes, total, opening_widths(total));
+    fit(panes, total);
+}
+
 /// What a divider drag asks for, held to what the panes allow: the ratio to
 /// apply for `split` when the reader drags it to `ratio`.
 pub(crate) fn clamp_drag(panes: &State<PaneKind>, total: f32, split: Split, ratio: f32) -> f32 {

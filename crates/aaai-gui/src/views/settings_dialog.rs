@@ -5,7 +5,7 @@
 
 use iced::{
     Element, Length, Padding,
-    widget::{column, container, row, scrollable, space, text, text_input},
+    widget::{column, container, row, scrollable, space, text},
 };
 use rust_i18n::t;
 
@@ -143,11 +143,9 @@ fn dialog<'a>(
         .iter()
         .enumerate()
         .map(|(i, dir)| {
-            let input = text_input(&placeholder, dir)
+            let input = snora::design::text_input(tokens, dir, crate::i18n::layout_direction())
+                .hint(placeholder.clone())
                 .on_input(move |s| Message::SettingsIgnoreDirEdit(i, s))
-                .padding(Padding::from([tokens.spacing.xs, tokens.spacing.sm]))
-                .size(tokens.typography.body_small.size)
-                .line_height(tokens.typography.body_small.line_height)
                 .width(Length::Fill);
 
             let remove_btn = snora::design::control(
