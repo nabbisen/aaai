@@ -6,6 +6,14 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### The file tree is never narrower than 250 pixels
+
+The file tree could be dragged as narrow as 164 pixels, where a long file name
+wraps onto so many lines that its row is taller than the pane, and pressing Tab
+onto it left the keyboard on a row you could not see all of. The tree now stops
+at 250 pixels, the narrowest at which that row fits. The window's own smallest
+size does not change. (RFC 115)
+
 ### Built against snora 0.78
 
 A drop-down list (the theme and language lists in Settings, and the lists in

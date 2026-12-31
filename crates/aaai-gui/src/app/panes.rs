@@ -22,8 +22,14 @@ use iced::widget::pane_grid::{self, Axis, Node, Split, State};
 /// The gap between two panes. The grid is drawn with this spacing.
 pub(crate) const PANE_SPACING: f32 = 4.0;
 
-/// The file tree's minimum width.
-pub(crate) const TREE_MIN_W: f32 = 164.0;
+/// The file tree's minimum width: the width at which its words are shown in
+/// full **and a Tab stop on a long file name is whole on screen** at the
+/// smallest height (review 112). A tree row wraps its name, so it grows as the
+/// tree narrows; at 164 px the matrix's long name made a row 235 px tall in a
+/// viewport of about 100, which no scroll can show whole. The width at which
+/// it first fits is 248 px (247 fails); 250 leaves two. The window's own
+/// minimum is the toolbar's, so this costs it nothing.
+pub(crate) const TREE_MIN_W: f32 = 250.0;
 /// The middle pane's (the Dashboard, or the diff of the selected entry).
 pub(crate) const DIFF_MIN_W: f32 = 264.0;
 /// The inspector's.
@@ -170,9 +176,11 @@ pub(crate) fn fit(panes: &mut State<PaneKind>, total: f32) {
 /// `the_panes_open_in_the_shares_and_never_under_a_minimum` fails if these shares
 /// give a pane less than its minimum at the smallest window, and
 /// `tab_visits_every_control_once_in_reading_order` (the matrix, at that window)
-/// fails if the tree opens too narrow for a long file name to be seen whole:
-/// shares in proportion to the *minimums* (tree 213 px at the smallest window)
-/// were tried first, and fail it.
+/// fails if the tree opens too narrow for a long file name to be seen whole.
+/// Since the tree's minimum itself keeps that name whole (`TREE_MIN_W`), the
+/// opening can no longer depend on the margin: at the smallest window the tree
+/// opens at 260 against a minimum of 250, and nothing below the minimum can
+/// be reached by opening, dragging or shrinking.
 pub(crate) const OPENING_SHARES: [f32; 3] = [3.0, 4.0, 3.0];
 
 /// The panes' widths when the Main screen opens in a grid `total` wide: the room

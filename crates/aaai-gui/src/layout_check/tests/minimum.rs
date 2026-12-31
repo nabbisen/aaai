@@ -48,6 +48,73 @@ fn findings_at(which: usize, width: f32) -> Vec<String> {
     out
 }
 
+/// The screens whose Tab stops must be whole on screen at the smallest height:
+/// the Main screens, and the one with errors standing (the tightest viewport).
+const WHOLE_SCENES: [Scene; 8] = [
+    Scene::MainDashboard,
+    Scene::MainLegendOpen,
+    Scene::MainPendingSelected,
+    Scene::MainLineMatchSelected,
+    Scene::MainTemplateOpen,
+    Scene::MainLineRuleEditing,
+    Scene::MainRegexTarget,
+    Scene::MainTwoErrors,
+];
+
+/// **Focus on a row that is not whole on screen**, as a finding (review 112,
+/// RFC 115 §S2b step 6d). Pane `which` is `width` px wide, the others ample, in
+/// a window of the smallest *height*; Tab visits every stop and each must be
+/// whole inside its scrollable's viewport. A tree row for a long file name
+/// grows as the tree narrows, and past the viewport's height no scroll can
+/// make it whole: a minimum that shows every label is not yet a minimum that
+/// lets a reader see where focus is.
+fn whole_findings_at(which: usize, width: f32) -> Vec<String> {
+    use super::session::Session;
+    let ample = 1400.0;
+    let mut w = [ample; 3];
+    w[which] = width;
+    let total = w.iter().sum::<f32>() + 2.0 * crate::app::panes::PANE_SPACING;
+    let size = Size::new(total, crate::app::panes::MIN_WINDOW_H);
+    let mut out = Vec::new();
+    for scene in WHOLE_SCENES {
+        for lang in Lang::ALL {
+            for (tn, theme) in THEMES {
+                let mut s = Session::new(scene.build(lang, theme), size);
+                // After the session is built: building it fits the panes to
+                // their minimums, and a pane *below* its minimum is what is
+                // being measured here.
+                crate::app::panes::set_widths(&mut s.app.panes, total, w);
+                s.settle();
+                for _ in 0..s.controls().len() {
+                    s.press_tab(false);
+                    let Some(c) = s.focused() else { break };
+                    let seen = c.visible.map_or(0.0, |v| v.height);
+                    if (seen - c.bounds.height).abs() > 0.5 {
+                        out.push(format!(
+                            "{}/{}/{tn}: focus on {:?}, {:.0} px tall, {:.0} px on screen",
+                            scene.name(),
+                            lang.code(),
+                            c.label,
+                            c.bounds.height,
+                            seen
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    rust_i18n::set_locale("en");
+    out
+}
+
+/// What the minimum test counts: the layout's findings, and focus on a stop
+/// that is not whole.
+fn pane_findings_at(which: usize, width: f32) -> Vec<String> {
+    let mut out = findings_at(which, width);
+    out.extend(whole_findings_at(which, width));
+    out
+}
+
 /// The distinct labels with a finding, over every Main screen, language and
 /// preset, in a window of `size` (the app fits the panes itself).
 fn labels_in_window(size: Size) -> std::collections::BTreeSet<String> {
@@ -133,54 +200,6 @@ fn dump_opening_widths() {
     }
 }
 
-/// How tall the tree's longest row is, and whether Tab onto it leaves it whole
-/// on screen, as the tree's width varies at the minimum window. Run with
-/// `--ignored --nocapture`.
-#[test]
-#[ignore = "a developer's measurement, not a check"]
-fn dump_tree_row_at_minimum() {
-    use super::session::Session;
-    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
-    ensure_tiny_skia();
-    fonts::install_bundled_only();
-    let avail = MIN_WINDOW_W - 2.0 * PANE_SPACING;
-    for scene in [
-        Scene::MainLegendOpen,
-        Scene::MainTwoErrors,
-        Scene::MainPendingSelected,
-    ] {
-        for tree in [164.0f32, 213.0, 240.0, 250.0, 260.0, 300.0, 364.0] {
-            let mut app = scene.build(Lang::En, THEMES[0].1);
-            app.window_resized(MIN_WINDOW);
-            panes::set_widths(
-                &mut app.panes,
-                MIN_WINDOW_W,
-                [tree, DIFF_MIN_W, avail - tree - DIFF_MIN_W],
-            );
-            let mut s = Session::new(app, MIN_WINDOW);
-            let n = s.controls().len();
-            let mut worst = (0usize, 0.0f32, 0.0f32);
-            let mut hidden = 0;
-            for i in 0..n {
-                s.press_tab(false);
-                let Some(c) = s.focused() else { break };
-                let seen = c.visible.map_or(0.0, |v| v.height);
-                if (seen - c.bounds.height).abs() > 0.5 {
-                    hidden += 1;
-                    if c.bounds.height > worst.1 {
-                        worst = (i, c.bounds.height, seen);
-                    }
-                }
-            }
-            eprintln!(
-                "{} tree {tree}: {hidden} stop(s) not whole; tallest {worst:?}",
-                scene.name()
-            );
-        }
-    }
-    rust_i18n::set_locale("en");
-}
-
 #[test]
 #[ignore = "a developer's measurement, not a check"]
 fn dump_window_sweep() {
@@ -218,7 +237,7 @@ fn dump_pane_findings_at() {
     let which: usize = std::env::var("PANE").unwrap().parse().unwrap();
     let width: f32 = std::env::var("W").unwrap().parse().unwrap();
     let mut seen = std::collections::BTreeSet::new();
-    for f in findings_at(which, width) {
+    for f in pane_findings_at(which, width) {
         seen.insert(f);
     }
     for f in seen {
@@ -303,14 +322,14 @@ fn each_pane_is_clean_at_its_minimum_and_not_four_pixels_below() {
         (1, "middle", DIFF_MIN_W),
         (2, "inspector", INSPECTOR_MIN_W),
     ] {
-        let at = findings_at(which, min);
+        let at = pane_findings_at(which, min);
         if !at.is_empty() {
             problems.push(format!(
                 "the {name} pane is not clean at its minimum of {min}: {:?}",
                 &at[..at.len().min(3)]
             ));
         }
-        if findings_at(which, min - 4.0).is_empty() {
+        if pane_findings_at(which, min - 4.0).is_empty() {
             problems.push(format!(
                 "the {name} pane is still clean at {} px: its minimum {min} is slack",
                 min - 4.0
@@ -411,7 +430,10 @@ fn the_panes_open_in_the_shares_and_never_under_a_minimum() {
         );
     }
     // A grid with no room beyond the minimums gets the minimums.
-    assert_eq!(panes::opening_widths(668.0 + 8.0), panes::MIN_WIDTHS);
+    assert_eq!(
+        panes::opening_widths(panes::MIN_WIDTHS.iter().sum::<f32>() + 2.0 * PANE_SPACING),
+        panes::MIN_WIDTHS
+    );
     assert_eq!(panes::opening_widths(300.0), panes::MIN_WIDTHS);
 
     // And a Main screen, freshly loaded, is laid out that way.
