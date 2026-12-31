@@ -405,6 +405,13 @@ fundamental philosophy").
   Not a layout item, but it is the same reader's problem: a Japanese reader is
   told how aaai will check the change, in a language they may not read.
 
+**Recorded 2026-12-31 (review 112):** moving every single-line field to
+snora's text input (step 4) took the **monospace face** from the checksum,
+pattern, exact-content and line-rule fields; snora's input has no font
+setting. A fixed-width face helps a reader compare a hash or a pattern
+(`0`/`O`, `1`/`l`). Accepted as a small loss. Take a font option if snora adds
+one; raise it with snora if a reader reports it.
+
 Done when the ratchet list is empty and `every_control_reaches_44px` asserts
 the plain rule with no list at all; for E, F and G, when the layout check's
 known-debt list holds none of their lines, and G has its own check; for H,

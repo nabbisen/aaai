@@ -281,6 +281,45 @@ adds snora text inputs, which are new Tab stops.
   cut.** Nothing to do; D's design stands.
 - Only snora's crates move; say which.
 
+### Step 6d — zbus, snora 0.78 and the tree's minimum, before the session (added 2026-12-31)
+
+Three commits, in this order, then **one** request. The level-3 session waits
+for them, because 0.78 changes how selects close and where Tab goes at the
+end, which is what step 8 presses.
+
+1. **`cargo update -p zbus`: security, first, `Cargo.lock` only.**
+   RUSTSEC-2026-0724 and -0740 (zbus 5.16.0) and -0741 (zvariant 5.12.0):
+   one D-Bus message can cut the program off from D-Bus, use up its memory or
+   panic it. They reach us through iced's `linux-theme-detection`, which RFC
+   116 kept on purpose. The update moves zbus to 5.19.2 and zvariant to 5.15.2,
+   and fixes all three; it also **adds two crates, `syn` 3 and `zcheapstr`**.
+   A new crate in this path needs a look: for each, give its publisher, its
+   repository and its licence, and run `cargo deny --locked check -D warnings
+   licenses sources` and `cargo audit` (the three must be gone; the allowed
+   warnings may shrink, never grow). **`main` is not red yet only because CI
+   has not run since the advisories appeared; the next push would turn it
+   red.** So this commit goes on top of nothing else of yours, and I push the
+   batch together.
+2. **snora 0.78.** Letter:
+   `.git-exclude/upstream/snora/receive/0.78.0/snora-0.78.0-to-app-teams-one-match-arm-and-zbus.md`;
+   guide: *migration 0.77 → 0.78*.
+   - **We use no header menu** (checked: no `MenuAction` in `crates/aaai-gui/src/`),
+     so the new match arm does not apply. Say so if the compiler disagrees.
+   - **A select now closes on a click outside and on Escape by itself.** We
+     close selects ourselves (`closes_a_select` in `app/update.rs`, and what
+     calls it). **If snora's does the same, delete ours**, as for Tab in step
+     6c: one mechanism. The select tests (T11 and the keyboard matrix) must
+     stay green.
+   - **Tab now goes round at the last control.** Our Tab tests count stops in
+     reading order. If one now sees the wrap, the test changes to expect it;
+     the behaviour is snora's and is right.
+3. **`TREE_MIN_W` = 250** (review 112, decision 1), and **"focus on a row that
+   is not whole on screen" becomes one of the findings** the per-pane minimum
+   test counts, so that "the tree is clean 4 px below" can no longer be said.
+   The minimum window does not change (the toolbar's 876 still decides).
+
+Then rebuild the binary for the session and say "ready" again.
+
 ### The one level-3 session (added 2026-12-27)
 
 The screen must be awake and unlocked, and the owner keeps it so **for one
