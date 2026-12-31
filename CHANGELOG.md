@@ -6,6 +6,15 @@ Format: `## [version] — description`
 
 ## [Unreleased]
 
+### Built against snora 0.78
+
+A drop-down list (the theme and language lists in Settings, and the lists in
+the inspector) now closes when you click outside it, as well as when you press
+Escape or choose an item. Pressing Tab on the last control now goes round to
+the first, and Shift+Tab on the first goes to the last, so the keyboard is
+never left with nothing selected. A click beside a short item in a list chooses
+that item and no longer presses whatever lies under it. (RFC 115)
+
 ### Text fields are at least 44 pixels tall
 
 Every single-line text field (the search box, the folder and file boxes on the

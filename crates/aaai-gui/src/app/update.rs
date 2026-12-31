@@ -10,9 +10,10 @@ mod save;
 
 impl App {
     pub(crate) fn update(&mut self, msg: Message) -> Task<Message> {
-        // A dropdown closes when something is chosen in it, and when the screen
-        // under it changes. (Outside `snora::render` a select has no
-        // click-outside, so the app closes it for the cases that matter.)
+        // A dropdown closes when something is chosen in it (snora publishes
+        // the choice and nothing else, 0.78), and when the screen under it
+        // changes. A click outside and Escape are snora's: they arrive as
+        // `CloseMenus` and `SelectOpenChanged(id, false)`.
         if closes_a_select(&msg) {
             self.open_select = None;
         }

@@ -168,10 +168,26 @@ fn tab_visits_every_control_once_in_reading_order() {
                 ));
             }
         }
-        // After the last, focus leaves (snora's rule): nothing is focused.
-        s.press_tab(false);
-        if s.focused().is_some() {
-            failures.push(format!("{cell}: Tab after the last stop did not leave"));
+        // After the last, Tab goes round to the first, and Shift+Tab from the
+        // first goes back to the last (snora 0.78, RFC-163: a press never
+        // leaves the window with nothing focused). Before 0.78 focus left.
+        if let (Some(first), Some(last)) = (order.first(), order.last()) {
+            s.press_tab(false);
+            if !s.focused().is_some_and(|c| same_stop(&c, first)) {
+                failures.push(format!(
+                    "{cell}: Tab after the last stop did not go round to {:?}, focus is on {:?}",
+                    first.label,
+                    s.focused().map(|c| c.label)
+                ));
+            }
+            s.press_tab(true);
+            if !s.focused().is_some_and(|c| same_stop(&c, last)) {
+                failures.push(format!(
+                    "{cell}: Shift+Tab on the first stop did not go round to {:?}, focus is on {:?}",
+                    last.label,
+                    s.focused().map(|c| c.label)
+                ));
+            }
         }
 
         // RFC 110 — under a dialog the page is out of the Tab order: no stop
@@ -520,4 +536,67 @@ fn closing_a_select_gives_focus_back_to_its_trigger() {
         );
     }
     rust_i18n::set_locale("en");
+}
+
+/// RFC 115 §S2b step 6d (snora 0.78): **a select closes on a click outside it
+/// and on Escape.** snora publishes the click as the layout's `on_close_menus`
+/// message (we set one: `Message::CloseMenus`) and Escape as
+/// `on_open_change(false)`; the application only has to act on both. Before
+/// this step `CloseMenus` did nothing, and a click beside an open list left it
+/// open. Opened by the keyboard, as a reader does, on a page and in a dialog.
+#[test]
+fn a_click_outside_an_open_select_closes_it_and_so_does_escape() {
+    let _owner = LOCALE_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut proved = 0;
+    for (scene, window) in [
+        (Scene::MainPendingSelected, WINDOW),
+        (Scene::SettingsDialog, WINDOW),
+    ] {
+        let open_one = |s: &mut Session| -> bool {
+            let n = s.controls().len();
+            for _ in 0..n {
+                s.press_tab(false);
+                let Some(c) = s.focused() else { return false };
+                if c.label.contains('▾') {
+                    let msgs = s.tap(enter());
+                    s.deliver(msgs);
+                    return s.app.open_select.is_some();
+                }
+            }
+            false
+        };
+        // A click outside: the page's far corner, which is no control.
+        let mut s = Session::new(scene.build(Lang::En, Theme::Light), window);
+        assert!(
+            open_one(&mut s),
+            "{}: no select could be opened",
+            scene.name()
+        );
+        let msgs = s.click_at(iced::Point::new(window.width - 3.0, window.height - 3.0));
+        assert!(
+            !msgs.is_empty(),
+            "{}: a click outside an open select published nothing",
+            scene.name()
+        );
+        s.deliver(msgs);
+        assert_eq!(
+            s.app.open_select,
+            None,
+            "{}: a click outside left the select open",
+            scene.name()
+        );
+        // Escape.
+        let mut s = Session::new(scene.build(Lang::En, Theme::Light), window);
+        assert!(open_one(&mut s));
+        let msgs = s.tap(Key::Named(Named::Escape));
+        s.deliver(msgs);
+        assert_eq!(
+            s.app.open_select,
+            None,
+            "{}: Escape left the select open",
+            scene.name()
+        );
+        proved += 1;
+    }
+    assert_eq!(proved, 2);
 }

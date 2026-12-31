@@ -200,7 +200,11 @@ impl App {
     }
 
     pub(in crate::app) fn close_menus(&mut self) {
-        /* snora overlay close — no state change needed */
+        // snora 0.78: a click outside an open select (or menu) is published as
+        // the layout's `on_close_menus`, which we set. We have one dropdown
+        // open at most, so "close whichever is open" is closing it. (Escape
+        // arrives as `SelectOpenChanged(id, false)`.)
+        self.open_select = None;
     }
 
     pub(in crate::app) fn dismiss_toast(&mut self, id: u64) {
