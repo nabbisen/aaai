@@ -1,6 +1,7 @@
 # RFC 121 — Third-Party Notices in Every Release Artifact
 
-**Status.** **Proposed** 2027-01-02. Closes **RISK-008** (release artifacts
+**Status.** **Proposed** 2027-01-02. Step 0 done: the generator is our own
+(§7). Closes **RISK-008** (release artifacts
 carry no third-party licence notices). Release-blocking for `0.44.0`
 (`ROADMAP.md`, *Next cut*, step 2). Two decisions for the owner (§8).
 
@@ -30,10 +31,14 @@ crates for `include_bytes!` of font files:
 
 | Font | From | Targets | Licence |
 |---|---|---|---|
-| Fira Sans Regular | `iced_graphics` 0.14 (`fira-sans`, on by iced's defaults) | all | SIL OFL 1.1 (to be confirmed from the font's own name table, §4) |
-| Iced-Icons | `iced_graphics` 0.14 | all | **not stated anywhere in iced's repository** (§4) |
-| Cantarell Regular | `sctk-adwaita` 0.10 (`ab_glyph`, on through winit's Wayland decorations) | Linux | SIL OFL 1.1 (to be confirmed, §4) |
-| snora-marks | `snora-interaction` 0.78 | all | snora's own, made by their script; the crate is Apache-2.0 (§8, decision 2) |
+| Fira Sans Regular | `iced_graphics` 0.14 (`fira-sans`, on by iced's defaults) | all | SIL OFL 1.1 ("or later"); "Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A." |
+| Iced-Icons | `iced_graphics` 0.14 | all | **none named**; "Copyright (C) 2020 by original authors @ fontello.com" (§4) |
+| Cantarell Regular | `sctk-adwaita` 0.10 (`ab_glyph`, on through winit's Wayland decorations) | Linux | SIL OFL 1.1; Understanding Limited and Jakub Steiner, 2009–2011 |
+| snora-marks | `snora-interaction` 0.78 | all | Apache-2.0; "Copyright snora authors" |
+
+Licences and copyright lines are read from each font's own name table (ID 0,
+copyright; ID 13, licence): review 114 for the first three, the architect for
+snora-marks.
 
 The crate declares MIT for `iced_graphics` and `sctk-adwaita`, so
 `cargo-deny` sees MIT and is right to pass it: the fonts inside are a
@@ -75,7 +80,7 @@ chances to differ. Over-listing is harmless, under-listing is the breach.
    Each part is used under the licence named for it; the licence texts
    follow." Nothing else.
 2. **Crates**: one line each, sorted by name then version:
-   `name version — licence taken — repository`.
+   `name version — licence as declared — repository`.
 3. **Fonts built into the GUI**: the same line for each font (§1's table), with
    its copyright line.
 4. **Licence texts**: each distinct text **once**, followed by the crates and
@@ -85,10 +90,10 @@ chances to differ. Over-listing is harmless, under-listing is the breach.
 
 | # | Rule |
 |---|---|
-| N1 | **Complete.** Every third-party crate in §1's walk appears, by name and version. Nothing outside it appears, except that the generator's view of the graph may be wider (build-only crates), never narrower |
-| N2 | **The licence taken.** For an `OR` expression, the first of **MIT, Apache-2.0**, then the rest of `deny.toml`'s `allow` in its order, that the expression offers. For `AND`, every part. The set of licences is `deny.toml`'s `allow`, and nothing else: **that list is the one source** (RFC 119). If the generator needs its own copy, a check proves the two equal |
-| N3 | **The text is the crate's own** when the package has a licence file: it carries the crate's copyright line. When the package has none, the licence's standard text is used, and the crate's line says so and names its holders from the package's `authors`, else its `repository` |
-| N4 | **Every `NOTICE` file** in a shipped package is reproduced whole under that crate (none today) |
+| N1 | **Complete.** Every third-party crate that Cargo builds into either binary for any release target appears, by name and version (T1). Listing more is allowed; listing fewer is the breach |
+| N2 | **Texts for every licence offered; no choice computed.** The entry shows the crate's expression as declared, and the texts cover every licence it names that `deny.toml`'s `allow` holds. Over-inclusion is harmless and needs no SPDX parser. `deny.toml`'s `allow` stays the one source of the licence set (RFC 119) |
+| N3 | **The crate's own files, verbatim.** Every licence file at the package root (a name starting `LICENSE`, `LICENCE`, `COPYING` or `NOTICE`, case ignored, and a root `LICENSES/` folder) is reproduced as is: it carries the crate's copyright line. When a package has none (50 today), the standard text of each licence N2 names is used, from `packaging/notices/licences/`, **without its placeholder copyright line**, and the entry says so and names the holders: the package's `authors` with e-mail addresses removed, else its `repository` |
+| N4 | **`NOTICE` files** (Apache-2.0 §4(d)) are reproduced by N3's rule. None ships today |
 | N5 | **Every font built in appears with its licence text and its copyright line**, read from the font itself (name table ID 0, copyright; ID 13, licence) |
 | N6 | **Offline and reproducible.** Generated from `Cargo.lock` and the fetched sources only, with no network after `cargo fetch`. The same commit gives the same bytes |
 | N7 | **Not committed.** It is derived from `Cargo.lock` and one committed list (§4); a committed copy would be a second source to drift. It is generated in CI on every push (so a dependency bump that breaks it fails its own review, not the release) and again in the release build |
@@ -109,10 +114,15 @@ per font file found in a shipped crate's package:
 walk must have an entry. A dependency bump that brings a new font fails until
 someone has looked at it. This is the check `cargo-deny` cannot make.
 
-**Iced-Icons.** The dev team reads its name table. If it names a licence and
-holder, they go in. If it names none, the font is part of iced's repository
-and is taken under iced's MIT licence ("Copyright 2019 Héctor Ramón, Iced
-contributors"). The architect decides that from the reading, not now.
+**Iced-Icons (decided 2027-01-02, review 114).** Its name table names no
+licence, only "Copyright (C) 2020 by original authors @ fontello.com".
+Fontello builds a font from icon sets that each have their own licence. Its
+glyphs are `ok`, `down-dir`, `iced` and four private-use ones. `ok` and
+`down-dir` are Font Awesome 4's names in fontello, and Font Awesome 4's font
+is SIL OFL 1.1. **The notice lists it under iced's MIT ("Copyright 2019 Héctor
+Ramón, Iced contributors") and under OFL 1.1**, with the font's own line and
+this reading stated. Residual risk, recorded: the source of each glyph is
+inferred, not proven.
 
 **Residual risk, recorded:** an asset that is not a font (an image, a data
 table under its own licence) is not guarded. None is known in the graph. The
@@ -132,12 +142,12 @@ Each is written first and seen to fail.
 
 | # | Check | Fails when (mutation) |
 |---|---|---|
-| T1 | **The notice file names exactly the crates §1's walk finds.** The walk is independent of the generator: `cargo metadata` per release target, normal dependencies from `aaai-cli` and `aaai-gui`. Missing is a failure. Extra is allowed only for build-only crates | one crate's entry deleted from the output |
-| T2 | Every entry has a non-empty licence text, and its licence is one N2 allows | one entry's text emptied |
-| T3 | Every entry without a licence file in its package says so and names its holders (N3) | the `authors` line removed from one |
+| T1 | **The notice names every crate Cargo builds.** The oracle is Cargo's own resolver, not the generator's walk: `cargo tree -e normal --target <triple> -p aaai-cli -p aaai-gui`, per release target, the union. A crate in the oracle and not in the notice fails. A crate in the notice and not in the oracle is printed, not failed (§2) | one crate's entry deleted from the output |
+| T2 | Every crate entry has at least one text, and every licence its expression names that `deny.toml` allows has one (N2) | one text removed |
+| T3 | Every entry without a licence file in its package says so and names its holders, with no e-mail address; **no line of the output contains `<year>` or `<copyright holders>`** (N3) | the holders line removed from one; a placeholder left in one standard text |
 | T4 | **The font guard** (§4) | a font file added to a fixture crate's package |
 | T5 | Every shipped font in `fonts.toml` appears in the notice file with its text (N5) | one font's entry removed |
-| T6 | If the generator has its own licence list, it equals `deny.toml`'s `allow` | a licence added to one list only |
+| T6 | `packaging/notices/licences/` holds exactly one standard text for each id in `deny.toml`'s `allow`, and nothing else | a licence added to one side only |
 | T7 | **Every archive holds exactly**: its binaries, `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.txt`, at the root. Checked in `release.yaml` before upload | the copy of `NOTICE` removed from one archive's step |
 | T8 | Each of our crates' packages holds `LICENSE` and `NOTICE`, equal to the root's (§5) | one link removed |
 
@@ -147,29 +157,41 @@ no upload). T8 runs with T1–T6.
 
 ## 7. How it is built
 
-**Step 0, a measurement before anything is built.** `cargo-about` (Embark
-Studios, who also make `cargo-deny`; MIT OR Apache-2.0; 0.9.3 of 2026-10-26,
-declaring Rust 1.88) is the expected generator. Its documentation does not say
-what it does with a crate whose package has no licence file, and that is 55 of
-ours. The dev team runs it on our graph, pinned and installed as
-`cargo-deny` is (`ci.yaml`), with `--locked --offline --fail`, on 1.91, and
-reports:
+**Step 0, done 2027-01-02 (review 114): `cargo-about` measured, and not
+taken.** It built on 1.91 (only with `--features cli`: a four-minute compile
+on every CI run) and ran without the network. But, against Cargo's own graph:
 
-1. Does it build and run on 1.91?
-2. What it emits for three of the 55 (`iced_core`, `snora`, `objc2` 0.6):
-   the standard text, nothing, or a failure?
-3. Can its template reach each crate's `authors` and `repository` (N3)?
-4. Does it touch the network with `--offline`?
-5. **T1 against its output**: which crates it drops or adds, and why.
+- it **dropped 7 crates that ship** (optional dependencies its graph filters),
+  and added 15 that no binary contains;
+- for **84 crates it printed a standard text with the placeholder**
+  `<year> <copyright holders>`, 34 of them although the package has a real
+  licence file it did not recognise;
+- `--fail` fails on none of this.
 
-**The architect decides from that report.** If it meets N1–N6, it is the
-generator, with a template of ours and `about.toml`. If not, the fallback is a
-small generator of our own over `cargo metadata` and the fetched sources, which
-T1–T6 already specify. It is not chosen in advance.
+Repairing that means our own graph, our own file reading and our own copyright
+lines around the tool: everything a generator does. **The generator is our
+own**: `scripts/third-party-notices.py`, Python's standard library only, run
+with `python3 -I`, beside `scripts/check-i18n-keys.py`. Nothing to install and
+nothing to trust beyond Cargo and Python. It:
+
+1. walks `cargo metadata --locked --offline --filter-platform <triple>` for the
+   three release targets, normal edges from `aaai-cli` and `aaai-gui`, and
+   takes the union (403 crates today);
+2. per crate, takes its root licence files verbatim, or the standard texts and
+   holders line (N3);
+3. adds the fonts from `packaging/notices/fonts.toml`;
+4. prints each distinct text once, with its users; sorted, so the same commit
+   gives the same bytes (N6).
+
+Its checks (T1–T6, T8) are Python `unittest` tests in `scripts/tests/`, run by
+the `notices` job. Each mutation in §6 is a fixture case, so a check is seen to
+fail before it is trusted.
 
 Then, each step committed and sent for review:
 
-1. T1–T6 and T8 red, with the fonts list.
+1. The inputs and the checks, red: `packaging/notices/licences/` (the
+   standard texts from SPDX's `license-list-data` at a pinned tag, recorded in
+   a README there), `fonts.toml` with the OFL text, and T1–T6 and T8.
 2. The generator, and the `notices` job in `ci.yaml`: green.
 3. The links (§5).
 4. `release.yaml`: the three files into every archive, T7, and the branch dry
@@ -182,7 +204,7 @@ Then, each step committed and sent for review:
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | **Keep the two built-in fonts** (Fira Sans from iced, Cantarell on Linux from the window decorations) and carry their OFL notices, or switch iced's font feature off | **Keep them.** Carrying a notice is what the OFL asks and costs one entry each. Switching Fira Sans off changes the default font of every screen, which RFC 115's layout harness would then have to re-measure, for no gain to users. Cantarell draws the window title on Linux (Wayland); dropping it means reworking iced's default features, for the same lack of gain |
-| 2 | **A short letter to snora** (drafted): ask that every snora crate publish its `LICENSE`, and that `snora-marks.ttf`'s licence be stated | **Send it.** Today every app using snora ships five crates with no licence file, and a built-in font whose licence is only implied by the crate's. The fix is theirs and small, and it helps every app team. We do not wait for it: N3 covers us meanwhile |
+| 2 | **A short letter to snora** (drafted): ask that every snora crate publish its `LICENSE` | **Send it.** Today every app using snora ships six crates with no licence file, so each app has to guess snora's copyright line. The fix is theirs and small, and it helps every app team. We do not wait for it: N3 covers us meanwhile. (The font's licence needs no question: its name table says Apache-2.0, "Copyright snora authors") |
 
 ## 9. Out of scope
 
