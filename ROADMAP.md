@@ -87,8 +87,11 @@ unit 2a.
    targets). Handoff:
    `rfcs/handoffs/115-elderly-reader-accessibility/s2b-main.md`.
 2. **RISK-008: third-party licence notices in every release artifact.**
-   Release-blocking for any binary release. The architect designs it, the
-   dev team builds it.
+   Release-blocking for any binary release. Designed in RFC 121
+   (`rfcs/proposed/121-third-party-notices.md`, 2027-01-02): the archives
+   carry aaai's `LICENSE` and `NOTICE` and a generated
+   `THIRD-PARTY-NOTICES.txt`, fonts built in included. The dev team builds it
+   after the owner's two decisions.
 3. **Housekeeping** (owner's request of 2026-12-16):
    - **`ROADMAP.md`**: the architect restructures it. Current status and the
      plan first, short and dated; the history after, condensed and kept. This

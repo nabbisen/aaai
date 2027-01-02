@@ -26,6 +26,7 @@ when it moves to `proposed/`.
 |---|---|---|
 | [101](proposed/101-guided-review-flow.md) | Guided Review Flow | MG3 / WS-11 / U1 |
 | [105](proposed/105-visual-verification-scope-and-assertions.md) | Visual Verification: Scope, Assertions, Evidence Location | Successor to RFC 017 |
+| [121](proposed/121-third-party-notices.md) | Third-Party Notices in Every Release Artifact — closes RISK-008; two owner decisions | C0 · blocks the `0.44.0` cut |
 
 RFCs 099–101 are the GUI remediation sequence and must be implemented in that
 order; **RFC 099 shipped in v0.41.0 and RFC 100 in v0.42.0**, so the remaining

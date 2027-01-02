@@ -113,6 +113,9 @@ Checking that licences are *acceptable* (this RFC) is not the same as
 file in every release artifact, and is tracked separately as RISK-008 in the
 decision log, to be designed before the next binary release.
 
+**Correction, 2027-01-02.** The archives carried neither `LICENSE` nor
+`NOTICE`: only the binaries. RFC 121 §1 has the measurement and the fix.
+
 The bundled test fonts (RFC 106 Unit A) are not crates and cargo-deny cannot
 see them. They are excluded from the published package and load only under
 `cfg(test)`; their OFL terms are checked by review
