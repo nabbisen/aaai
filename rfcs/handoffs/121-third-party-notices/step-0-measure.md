@@ -1,10 +1,10 @@
 # RFC 121 — handoff, step 0: measure the generator (dev team)
 
 **From.** architect · **Date.** 2027-01-02
-**RFC.** `rfcs/proposed/121-third-party-notices.md` (read §1–§7 first)
+**RFC.** `rfcs/accepted/121-third-party-notices.md` (read §1–§7 first)
 **Scope.** **Step 0 only: a measurement. No change to `crates/`, `ci.yaml` or
-`release.yaml`, and no commit.** The RFC is proposed; the build steps follow
-the owner's decisions and a handoff of their own.
+`release.yaml`, and no commit.** Done 2027-01-02 (review 114); the build
+follows in `build.md`.
 
 **When.** Between other work, for example while waiting for the level-3
 session's time. It is not urgent, and it gives way to that session.

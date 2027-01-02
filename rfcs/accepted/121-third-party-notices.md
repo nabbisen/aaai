@@ -1,9 +1,11 @@
 # RFC 121 — Third-Party Notices in Every Release Artifact
 
-**Status.** **Proposed** 2027-01-02. Step 0 done: the generator is our own
-(§7). Closes **RISK-008** (release artifacts
-carry no third-party licence notices). Release-blocking for `0.44.0`
-(`ROADMAP.md`, *Next cut*, step 2). Two decisions for the owner (§8).
+**Status.** **Accepted** 2027-01-02. The owner accepted it with both §8
+decisions as recommended (*"Yes. Accepted. Verify carefully it matches my
+fundamental philosophy."*). That verification is §10; it added N8, T9 and the
+font hashes. Step 0 is done: the generator is our own (§7). Closes
+**RISK-008** (release artifacts carry no third-party licence notices).
+Release-blocking for `0.44.0` (`ROADMAP.md`, *Next cut*, step 2).
 
 **Design owner.** high-capability model · **Decision owner.** nabbisen, project
 owner · **Proposed implementer.** mid-capability model
@@ -77,26 +79,30 @@ chances to differ. Over-listing is harmless, under-listing is the breach.
 **Plain UTF-8 text, for a person to read.** In this order:
 
 1. **A head**: "aaai `<version>` includes the third-party software below.
-   Each part is used under the licence named for it; the licence texts
-   follow." Nothing else.
+   Each part is used under the licence named for it. Where a part offers a
+   choice of licences, every one offered is reproduced. The texts follow, each
+   numbered; each line below names the numbers of its texts." Nothing else.
 2. **Crates**: one line each, sorted by name then version:
-   `name version — licence as declared — repository`.
+   `name version — licence as declared — repository — texts 12, 40`.
 3. **Fonts built into the GUI**: the same line for each font (§1's table), with
    its copyright line.
-4. **Licence texts**: each distinct text **once**, followed by the crates and
-   fonts that use it, **each with its copyright line**.
+4. **Licence texts**: each distinct text **once**, numbered in order, followed
+   by the crates and fonts that use it. A text that is a crate's own file
+   carries its copyright line; after a standard text, each user's holders line
+   (N3) is printed.
 
 **Rules.**
 
 | # | Rule |
 |---|---|
 | N1 | **Complete.** Every third-party crate that Cargo builds into either binary for any release target appears, by name and version (T1). Listing more is allowed; listing fewer is the breach |
-| N2 | **Texts for every licence offered; no choice computed.** The entry shows the crate's expression as declared, and the texts cover every licence it names that `deny.toml`'s `allow` holds. Over-inclusion is harmless and needs no SPDX parser. `deny.toml`'s `allow` stays the one source of the licence set (RFC 119) |
+| N2 | **No licence choice is computed.** The entry shows the crate's expression as declared. A crate with its own licence files is given those files, whatever they cover: they are what its authors ship, and nothing has to recognise which file is which licence. A crate with none is given the standard text of every licence its expression names that `deny.toml`'s `allow` holds. Over-inclusion is harmless and needs no SPDX parser. `deny.toml`'s `allow` stays the one source of the licence set (RFC 119) |
 | N3 | **The crate's own files, verbatim.** Every licence file at the package root (a name starting `LICENSE`, `LICENCE`, `COPYING` or `NOTICE`, case ignored, and a root `LICENSES/` folder) is reproduced as is: it carries the crate's copyright line. When a package has none (50 today), the standard text of each licence N2 names is used, from `packaging/notices/licences/`, **without its placeholder copyright line**, and the entry says so and names the holders: the package's `authors` with e-mail addresses removed, else its `repository` |
 | N4 | **`NOTICE` files** (Apache-2.0 §4(d)) are reproduced by N3's rule. None ships today |
-| N5 | **Every font built in appears with its licence text and its copyright line**, read from the font itself (name table ID 0, copyright; ID 13, licence) |
+| N5 | **Every font built in appears with its licence text and its copyright line**, as `fonts.toml` records them. They were read from the font's name table (ID 0, copyright; ID 13, licence) when the entry was written, and the entry pins the file's SHA-256 (§4), so the generator needs no font parser |
 | N6 | **Offline and reproducible.** Generated from `Cargo.lock` and the fetched sources only, with no network after `cargo fetch`. The same commit gives the same bytes |
 | N7 | **Not committed.** It is derived from `Cargo.lock` and one committed list (§4); a committed copy would be a second source to drift. It is generated in CI on every push (so a dependency bump that breaks it fails its own review, not the release) and again in the release build |
+| N8 | **Third-party text is data, and checked before it is copied.** Every file and metadata string the generator copies must be UTF-8 (a leading BOM is dropped) and must hold no control character except tab and line feed (so no escape sequence reaches a reader's terminal), and no bidirectional override or isolate (U+202A–U+202E, U+2066–U+2069). Line endings are normalised to line feed. **Anything else fails the generator, naming the crate and file: nothing is silently altered or dropped.** A licence text we changed would no longer be the licensor's text; a person decides |
 
 ## 4. Fonts: one committed list, and a guard
 
@@ -106,12 +112,14 @@ per font file found in a shipped crate's package:
 - `crate`, `path`: which file.
 - `shipped`: `true` if compiled in, with the target(s); `false` with the reason
   (`tests`, `examples`, or "not named by any `include_bytes!`").
+- `sha256`: the file's hash. A font whose bytes change with a dependency bump
+  fails the guard until someone re-reads it, even if its path is unchanged.
 - For a shipped font: `licence` (SPDX id), `copyright` (read from the font), and
   the licence text's file beside it in `packaging/notices/`.
 
 **The guard (a CI check, test-first):** every file with a font extension
 (`.ttf`, `.otf`, `.ttc`, `.woff`, `.woff2`) in the package of any crate in §1's
-walk must have an entry. A dependency bump that brings a new font fails until
+walk must have an entry, keyed by crate name and path, whose hash matches. A dependency bump that brings a new font fails until
 someone has looked at it. This is the check `cargo-deny` cannot make.
 
 **Iced-Icons (decided 2027-01-02, review 114).** Its name table names no
@@ -143,17 +151,18 @@ Each is written first and seen to fail.
 | # | Check | Fails when (mutation) |
 |---|---|---|
 | T1 | **The notice names every crate Cargo builds.** The oracle is Cargo's own resolver, not the generator's walk: `cargo tree -e normal --target <triple> -p aaai-cli -p aaai-gui`, per release target, the union. A crate in the oracle and not in the notice fails. A crate in the notice and not in the oracle is printed, not failed (§2) | one crate's entry deleted from the output |
-| T2 | Every crate entry has at least one text, and every licence its expression names that `deny.toml` allows has one (N2) | one text removed |
+| T2 | Every crate entry has at least one text. An entry without its own files has one standard text for every licence its expression names that `deny.toml` allows (N2) | one text removed |
 | T3 | Every entry without a licence file in its package says so and names its holders, with no e-mail address; **no line of the output contains `<year>` or `<copyright holders>`** (N3) | the holders line removed from one; a placeholder left in one standard text |
-| T4 | **The font guard** (§4) | a font file added to a fixture crate's package |
+| T4 | **The font guard** (§4) | a font file added to a fixture crate's package; one byte of a listed font changed |
 | T5 | Every shipped font in `fonts.toml` appears in the notice file with its text (N5) | one font's entry removed |
 | T6 | `packaging/notices/licences/` holds exactly one standard text for each id in `deny.toml`'s `allow`, and nothing else | a licence added to one side only |
 | T7 | **Every archive holds exactly**: its binaries, `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.txt`, at the root. Checked in `release.yaml` before upload | the copy of `NOTICE` removed from one archive's step |
 | T8 | Each of our crates' packages holds `LICENSE` and `NOTICE`, equal to the root's (§5) | one link removed |
+| T9 | **Third-party text is checked (N8).** The generator fails, naming crate and file, on text that is not UTF-8, or that holds an escape or other control character, or a bidirectional override. It passes a BOM and CRLF, normalised | a fixture licence file with `ESC [2J`; one with U+202E; one in Latin-1 |
 
-T1–T6 run in CI on every push, in one job (`notices`). T7 runs in the release
+T1–T6 and T9 run in CI on every push, in one job (`notices`). T7 runs in the release
 build; it is proved once on a branch by a dry run of the archive steps (no tag,
-no upload). T8 runs with T1–T6.
+no upload). T8 runs with them.
 
 ## 7. How it is built
 
@@ -171,7 +180,8 @@ on every CI run) and ran without the network. But, against Cargo's own graph:
 Repairing that means our own graph, our own file reading and our own copyright
 lines around the tool: everything a generator does. **The generator is our
 own**: `scripts/third-party-notices.py`, Python's standard library only, run
-with `python3 -I`, beside `scripts/check-i18n-keys.py`. Nothing to install and
+with `python3 -I`, beside `scripts/check-i18n-keys.py`. Python 3.11 or later,
+for `tomllib`. Nothing to install and
 nothing to trust beyond Cargo and Python. It:
 
 1. walks `cargo metadata --locked --offline --filter-platform <triple>` for the
@@ -183,7 +193,7 @@ nothing to trust beyond Cargo and Python. It:
 4. prints each distinct text once, with its users; sorted, so the same commit
    gives the same bytes (N6).
 
-Its checks (T1–T6, T8) are Python `unittest` tests in `scripts/tests/`, run by
+Its checks (T1–T6, T8, T9) are Python `unittest` tests in `scripts/tests/`, run by
 the `notices` job. Each mutation in §6 is a fixture case, so a check is seen to
 fail before it is trusted.
 
@@ -191,15 +201,16 @@ Then, each step committed and sent for review:
 
 1. The inputs and the checks, red: `packaging/notices/licences/` (the
    standard texts from SPDX's `license-list-data` at a pinned tag, recorded in
-   a README there), `fonts.toml` with the OFL text, and T1–T6 and T8.
+   a README there), `fonts.toml` with the OFL text, and T1–T6, T8 and T9.
 2. The generator, and the `notices` job in `ci.yaml`: green.
 3. The links (§5).
 4. `release.yaml`: the three files into every archive, T7, and the branch dry
    run.
 5. `docs/`: one paragraph in the installation pages, English and Japanese,
-   on where the notices are. RFC 119 §5's wrong sentence corrected.
+   on where the notices are. RFC 119 §5's wrong sentence is already corrected.
+   `docs/src/threat-model.md`: one row for the new flow (§10).
 
-## 8. Decisions for the owner
+## 8. Decisions for the owner — both accepted as recommended, 2027-01-02
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -212,3 +223,23 @@ Then, each step committed and sent for review:
   meets the terms; a screen is a feature, and can be proposed on its own.
 - Source offers: no copyleft licence is in the graph (RFC 119), so none is
   needed.
+
+## 10. Checked against the owner's philosophy (2027-01-02)
+
+The owner asked for this check on acceptance. Each principle, what it
+found, and what changed.
+
+| Principle | Finding | Change |
+|---|---|---|
+| **Safe and secure** | The design copied third-party files into our artifacts verbatim, unchecked. A crate's `LICENSE` is text from outside our boundary (threat model B4), and a reader opens the notice with `cat` or an editor. An escape sequence or a bidirectional override in it would reach them. This is RFC 103's lesson (untrusted text reaching a reader), on a new surface | **N8 and T9.** The generator fails on such text and never silently edits it. `docs/src/threat-model.md` gets a row: *third-party text reaches a reader through the notice file*, B4 → reader, mitigated by N8, held by T9 |
+| **Robust** | A font recorded by crate and path alone would stay "reviewed" if a bump changed its bytes, and so perhaps its licence | **`sha256` in `fonts.toml`**, and T4's second mutation |
+| **Robust; tests validate the specification** | T2 as written asked which of a crate's files is which licence: the recognition step that made `cargo-about` unreliable | **N2 and T2 split by case.** A crate's own files are taken whole. Standard texts are per licence, only where there are no files |
+| **Less is more** | N5 had the generator read font name tables, so it needed a TrueType parser for four fonts that change rarely | **N5: read once, when the entry is written**, pinned by hash |
+| **Users not confused** | A reader finding a crate in a list of 403 could not tell which of some 200 texts is its licence. And "used under the licence named for it" was unclear for `MIT OR Apache-2.0` | **§3: numbered texts**, each crate line naming its numbers. **The head** says that a choice means every offered text is reproduced |
+| **Clean; one source of truth** | The licence set is `deny.toml`'s `allow`, mirrored by `packaging/notices/licences/` and held equal by T6. aaai's own files come from the root through links (T8). Fonts have one list. The notice file is derived and not committed (N7) | None needed |
+| **Design before implementation** | Step 0 was a measurement only, and it changed the design before any code was written | None needed |
+| **Sophisticated, not over-built** | No SPDX parser, no licence recognition, no new tool, standard library only, one file for all artifacts | None needed |
+
+**Residual risks, recorded:** non-font assets are not guarded (§4).
+Iced-Icons' glyph sources are inferred (§4). Over-listing across targets is
+deliberate (§2).
